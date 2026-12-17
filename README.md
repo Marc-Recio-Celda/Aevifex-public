@@ -7,9 +7,9 @@
 [![CI](https://github.com/Marc-Recio-Celda/Aevifex-public/actions/workflows/ci.yml/badge.svg)](https://github.com/Marc-Recio-Celda/Aevifex-public/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-2E7D5B.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-3776AB.svg)](https://www.python.org/)
-[![Interactive Sequence](https://img.shields.io/badge/Interactive_Sequence-Lifecycle_of_a_Plan-1C758A.svg)](https://marc-recio-celda.github.io/Aevifex-public/)
-[![Live Plan Tracker (Spanish UI)](https://img.shields.io/badge/Live_Demo-Plan_Tracker_%28ES%29-2E7D5B.svg)](https://marc-recio-celda.github.io/Aevifex-public/demo/plan-tracker/)
-[![Design Review Demo](https://img.shields.io/badge/Live_Demo-Review_Gate_%2B_15_Designs-6D4A7C.svg)](https://marc-recio-celda.github.io/Aevifex-public/demo/design-review/)
+[![Harness Sequence](https://img.shields.io/badge/Sequence_1-Harness_Lifecycle-1C758A.svg)](https://marc-recio-celda.github.io/Aevifex-public/)
+[![Plan Workflow Sequence](https://img.shields.io/badge/Sequence_2-Plan_Workflow-2E7D5B.svg)](https://marc-recio-celda.github.io/Aevifex-public/workflow/)
+[![Companion App Tour](https://img.shields.io/badge/Sequence_3-Companion_App-6D4A7C.svg)](https://marc-recio-celda.github.io/Aevifex-public/app/)
 
 Most agent setups fail in two predictable ways: every new project starts back at zero because prior lessons evaporate with closed chats, and safety relies on prose instructions nobody ever tests.
 
@@ -24,35 +24,37 @@ Most agent setups fail in two predictable ways: every new project starts back at
 
 ---
 
-## Interactive Demos & Real Design Gallery
+## Interactive Visual Showcases & Live Sandboxes
 
-Three zero-dependency, self-contained HTML artifacts ship in [`docs/`](docs/index.html) (served via GitHub Pages or opened directly from disk after cloning):
+Three zero-dependency, single-sequence visual showcases ship in [`docs/`](docs/index.html) (served via GitHub Pages or opened straight from disk after cloning), alongside two clickable live sandboxes built on 100% synthetic data:
 
 <table>
   <tr>
     <td width="33%" valign="top">
       <a href="https://marc-recio-celda.github.io/Aevifex-public/">
-        <img src="docs/assets/walkthrough-preview.png" alt="Single-sequence interactive animation tracing a plan from NEXUS foundation through define-project, 02_Office, the guarded work loop, and triage compounding" width="100%">
+        <img src="docs/assets/walkthrough-preview.png" alt="Single-sequence interactive animation tracing the Aevifex harness from NEXUS foundation through define-project, 02_Office, the guarded work loop, and triage compounding" width="100%">
       </a>
-      <p><strong><a href="https://marc-recio-celda.github.io/Aevifex-public/">1. Lifecycle of a Plan</a></strong><br>
-      Pure single-sequence canvas animation bringing the harness map to life step by step — from <code>NEXUS</code> foundation through <code>define-project</code>, live <code>02_Office</code> papers, the guarded work loop, and <code>triage</code> compounding lessons back. Also opens locally at <a href="docs/index.html"><code>docs/index.html</code></a>.</p>
+      <p><strong><a href="https://marc-recio-celda.github.io/Aevifex-public/">1. The Harness Lifecycle</a></strong><br>
+      42-second pure-canvas sequence animating the architecture map end to end — from <code>NEXUS</code> foundation through <code>define-project</code>, live <code>02_Office</code> papers, the guarded <code>WORK LOOP</code>, and <code>triage</code> compounding lessons back. Local: <a href="docs/index.html"><code>docs/index.html</code></a>.</p>
     </td>
     <td width="33%" valign="top">
-      <a href="https://marc-recio-celda.github.io/Aevifex-public/demo/plan-tracker/">
-        <img src="docs/assets/designs/plan-tracker-plan.jpg" alt="Interactive live plan-tracking page showing an invented DAPI nucleus segmentation comparison plan with owner action queue and block progress" width="100%">
+      <a href="https://marc-recio-celda.github.io/Aevifex-public/workflow/">
+        <img src="docs/assets/workflow-showcase-preview.png" alt="Single-sequence visual workflow of an invented bioimage research plan (cellseg-bench) moving from project cartridge through library grounding, hall of plans, live plan tracker, commit log, and review gate" width="100%">
       </a>
-      <p><strong><a href="https://marc-recio-celda.github.io/Aevifex-public/demo/plan-tracker/">2. Live Plan-Tracking Page (Spanish UI)</a></strong><br>
-      Interactive template kept updated by agent sessions (<code>tools/plan_page.py</code>) on an invented bioimage research plan (Cellpose / StarDist / DAPI nucleus segmentation): ranked owner queue, block progress, and commit log — rendered in the owner's working language (Spanish). Also opens at <a href="docs/demo/plan-tracker/index.html"><code>docs/demo/plan-tracker/index.html</code></a>.</p>
+      <p><strong><a href="https://marc-recio-celda.github.io/Aevifex-public/workflow/">2. Workflow of a Real Plan</a></strong><br>
+      44-second visual walkthrough of a concrete bioimage research plan (<code>cellseg-bench</code>): cartridge, verified library, hall of plans, smooth scroll over the live plan page, risk caveats, commit hashes, and human gate. Local: <a href="docs/workflow/index.html"><code>docs/workflow/</code></a>.</p>
     </td>
     <td width="33%" valign="top">
-      <a href="https://marc-recio-celda.github.io/Aevifex-public/demo/design-review/">
-        <img src="docs/assets/design-review-demo.png" alt="Interactive human-in-the-loop design review sheet with clickable Yes, No, Discuss buttons, anti-anchoring toggle, 15-view design gallery, and JSON decision export" width="100%">
+      <a href="https://marc-recio-celda.github.io/Aevifex-public/app/">
+        <img src="docs/assets/app-showcase-preview.png" alt="Single-sequence visual tour of the Aevifex companion app showing a live Light/Dark theme wipe on Home plus Agenda, Calendar, Vault treemap, Notebooks, Workshop skills sync, and responsive mobile chrome" width="100%">
       </a>
-      <p><strong><a href="https://marc-recio-celda.github.io/Aevifex-public/demo/design-review/">3. Human-in-the-Loop Gate &amp; 15-View Gallery</a></strong><br>
-      Clickable <strong>Yes / No / Discuss</strong> review sheet (<code>skills/full-design</code> / <code>skills/full-audit</code>) with anti-anchoring opinion blur, live JSON payload export, and 15 synthetic light/dark UI design drawings. Also opens at <a href="docs/demo/design-review/index.html"><code>docs/demo/design-review/index.html</code></a>.</p>
+      <p><strong><a href="https://marc-recio-celda.github.io/Aevifex-public/app/">3. The Companion App</a></strong><br>
+      45-second visual tour across 13 synthetic UI designs: live Light↔Dark Home wipe, two-day Agenda &amp; agent-proposed Calendar blocks, spatial Vault treemap, spiral Notebooks, Workshop skill-drift monitor, and mobile chrome. Local: <a href="docs/app/index.html"><code>docs/app/</code></a>.</p>
     </td>
   </tr>
 </table>
+
+> **Try the live clickable sandboxes directly:** [Live Plan-Tracking Page (Spanish UI)](https://marc-recio-celda.github.io/Aevifex-public/demo/plan-tracker/) ([`docs/demo/plan-tracker/`](docs/demo/plan-tracker/index.html)) · [Yes / No / Discuss Review Gate + 15-View Gallery](https://marc-recio-celda.github.io/Aevifex-public/demo/design-review/) ([`docs/demo/design-review/`](docs/demo/design-review/index.html)).
 
 ---
 
@@ -163,7 +165,7 @@ Every skill is a modular procedure under [`skills/`](skills/) (symlinked at `.cl
 ├── audit/                    # Behavioral eval harness (95 YAML cases: 69 train · 26 held-out) + ablation runner
 ├── templates/vault/NEXUS/    # Complete 100%-passing starter vault instantiated by scripts/quickstart.sh
 ├── scripts/quickstart.sh     # One-command cold-start setup + 10-check verification
-└── docs/                     # Offline 42s lifecycle animation + live plan-tracker (ES) + design-review gate & 15-view gallery
+└── docs/                     # 3 offline visual showcases (harness, plan workflow, companion app) + 2 live sandboxes
 ```
 
 To adopt Aevifex for your own research or engineering workflow, run `bash scripts/quickstart.sh` and follow [`TUTORIAL.md`](TUTORIAL.md) to configure your own owner name, project groups, and private `NEXUS` repository.

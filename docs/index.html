@@ -46,6 +46,7 @@
     transition: background .15s, color .15s;
   }
   .nav-pills a:hover { background: rgba(92, 208, 179, .14); color: #5cd0b3; }
+  .nav-pills a.active { background: rgba(92, 208, 179, .20); color: #5cd0b3; font-weight: 700; }
   .nav-pills .sep { color: rgba(255, 255, 255, .22); font-size: 10px; }
 
   /* Minimal floating bottom transport bar */
@@ -103,12 +104,16 @@
 
 <div class="viewport">
   <div id="stage">
-    <nav class="nav-pills" aria-label="Aevifex demos and repository">
-      <a href="https://github.com/Marc-Recio-Celda/Aevifex-public">GitHub</a>
+    <nav class="nav-pills" aria-label="Aevifex visual showcases">
+      <a href="./" class="active" aria-current="page">Harness</a>
       <span class="sep">·</span>
-      <a href="demo/plan-tracker/">Plan Tracker (ES)</a>
+      <a href="app/">App</a>
+      <span class="sep">·</span>
+      <a href="workflow/">Plan Workflow</a>
       <span class="sep">·</span>
       <a href="demo/design-review/">Review Gate</a>
+      <span class="sep">·</span>
+      <a href="https://github.com/Marc-Recio-Celda/Aevifex-public">GitHub</a>
     </nav>
     <canvas id="cv" aria-label="Animated visual sequence of the Aevifex harness lifecycle"></canvas>
   </div>

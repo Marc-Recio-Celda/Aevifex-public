@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aevifex · Workflow of a Real Plan</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #070a0f; color: #eef2f6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+  .viewport {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px 20px 84px;
+  }
+  #stage {
+    position: relative;
+    width: min(100%, calc((100vh - 102px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .07);
+    background: #0b0f17;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+  .nav-pills {
+    position: absolute; top: 16px; right: 20px; z-index: 20;
+    display: flex; align-items: center; gap: 4px;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(15, 21, 31, .82);
+    border: 1px solid rgba(255, 255, 255, .10);
+    backdrop-filter: blur(10px);
+    opacity: .86; transition: opacity .18s ease;
+  }
+  .nav-pills:hover { opacity: 1; }
+  .nav-pills a {
+    color: #cbd5e1; text-decoration: none;
+    font: 500 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 4px 8px; border-radius: 999px;
+    transition: background .15s, color .15s;
+  }
+  .nav-pills a:hover { background: rgba(92, 208, 179, .14); color: #5cd0b3; }
+  .nav-pills a.active { background: rgba(92, 208, 179, .20); color: #5cd0b3; font-weight: 700; }
+  .nav-pills .sep { color: rgba(255, 255, 255, .20); font-size: 10px; }
+
+  /* Subtle interactive jump bar in bottom-right of stage */
+  .live-jump {
+    position: absolute; right: 28px; bottom: 18px; z-index: 20;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .live-jump a {
+    text-decoration: none;
+    font: 600 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 7px 12px; border-radius: 999px;
+    background: rgba(18, 25, 38, .90); color: #5cd0b3;
+    border: 1px solid rgba(92, 208, 179, .45);
+    backdrop-filter: blur(8px);
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  .live-jump a:hover { background: #1f9e7a; color: #04130f; border-color: #5cd0b3; }
+
+  .dock {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 16px; border-radius: 999px;
+    background: rgba(15, 21, 31, .88);
+    border: 1px solid rgba(255, 255, 255, .10);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+    max-width: calc(100vw - 24px);
+  }
+  .btn {
+    appearance: none; border: 0; background: rgba(255, 255, 255, .07); color: #e2e8f0;
+    height: 32px; min-width: 32px; padding: 0 10px; border-radius: 999px;
+    font: 600 12.5px/1 inherit; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background .15s, color .15s;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+  .btn--play { background: #1f9e7a; color: #04130f; padding: 0 14px; }
+  .btn--play:hover { background: #26b88f; color: #04130f; }
+
+  .dots { display: flex; align-items: center; gap: 6px; }
+  .dot {
+    appearance: none; border: 0; cursor: pointer;
+    height: 8px; width: 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    transition: width .22s ease, background .22s ease;
+  }
+  .dot:hover { background: rgba(255, 255, 255, .5); }
+  .dot[aria-current="step"] { width: 24px; background: #5cd0b3; }
+
+  .scrub {
+    width: 150px; accent-color: #5cd0b3; cursor: pointer;
+    height: 4px; opacity: .85;
+  }
+  .stage-lbl {
+    font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #94a3b8; white-space: nowrap; min-width: 132px; text-align: left;
+  }
+  .spd {
+    appearance: none; background: rgba(255, 255, 255, .06); color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, .10); border-radius: 999px;
+    padding: 5px 8px; font: 600 11.5px/1 ui-monospace, monospace; cursor: pointer;
+  }
+  @media (max-width: 780px) {
+    .scrub, .stage-lbl, .live-jump { display: none; }
+    .dock { gap: 8px; padding: 8px 12px; }
+    .nav-pills { top: 8px; right: 8px; padding: 4px 7px; }
+    .nav-pills a { font-size: 10px; padding: 3px 6px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport">
+  <div id="stage">
+    <nav class="nav-pills" aria-label="Aevifex visual showcases">
+      <a href="../index.html">Harness</a>
+      <span class="sep">·</span>
+      <a href="../app/">App</a>
+      <span class="sep">·</span>
+      <a href="./" class="active" aria-current="page">Plan Workflow</a>
+      <span class="sep">·</span>
+      <a href="../demo/design-review/">Review Gate</a>
+      <span class="sep">·</span>
+      <a href="https://github.com/Marc-Recio-Celda/Aevifex-public">GitHub</a>
+    </nav>
+    <div class="live-jump">
+      <a href="../demo/plan-tracker/">Try live Plan Tracker (ES) &#8594;</a>
+    </div>
+    <canvas id="cv" aria-label="Single-sequence visual workflow of a real plan from project cartridge through live plan tracking, review gate, and compounding close"></canvas>
+  </div>
+</div>
+
+<div class="dock" role="toolbar" aria-label="Playback controls">
+  <button type="button" class="btn btn--play" id="play" aria-label="Play or pause">Pause</button>
+  <button type="button" class="btn" id="prev" aria-label="Previous stage" title="Previous stage (Left arrow)">&#8592;</button>
+  <button type="button" class="btn" id="next" aria-label="Next stage" title="Next stage (Right arrow)">&#8594;</button>
+  <div class="dots" id="dots" role="tablist" aria-label="Plan workflow stages"></div>
+  <input type="range" class="scrub" id="scrub" min="0" max="44" step="0.02" value="0" aria-label="Timeline">
+  <span class="stage-lbl" id="lbl">1/6 · Cartridge</span>
+  <select class="spd" id="spd" aria-label="Playback speed">
+    <option value="0.75">0.75x</option>
+    <option value="1" selected>1x</option>
+    <option value="1.5">1.5x</option>
+  </select>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 1600, H = 900;
+  const C = {
+    bg: '#0b0f17',
+    grid: 'rgba(148, 163, 184, 0.055)',
+    ink: '#f1f5f9',
+    ink2: '#cbd5e1',
+    muted: '#7e8fa6',
+    cardBg: '#121926',
+    cardStroke: '#263447',
+    teal: '#5cd0b3',
+    emerald: '#22c58b',
+    blue: '#58c4dd',
+    amber: '#f0ac5f',
+    plum: '#b589d6',
+    green: '#83c167',
+  };
+
+  const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif';
+  const FONT_SERIF = 'Georgia, "Times New Roman", serif';
+  const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+  // Left primary window + right structured workflow rail (leaving clean space bottom-right for live jump CTA)
+  const FX = 48, FY = 122, FW = 1120, FH = 696;
+  const RX = 1204, RW = 348;
+
+  // 6-stage real lifecycle tracing an invented bioimage plan (`cellseg-bench`) end to end
+  const STAGES = [
+    {
+      t0: 0, t1: 7, short: '1 · Cartridge',
+      kicker: 'PLAN WORKFLOW · STEP 1 OF 6 · DEFINE',
+      title: '1 · Project Cartridge: durable scope separated from live work',
+      img: '../assets/interface-projects.png',
+      caption: 'SYNTHETIC FIXTURE · PROJECT CARTRIDGE (definition.md · decisions.md · plan.md)',
+      scrollStart: 0, scrollEnd: 0, fit: 'cover',
+      stepChips: ['Define', 'Ground', 'Hall', 'Live Plan', 'Run & Log', 'Gate & Close'],
+      cards: [
+        {
+          col: C.plum, tag: 'PROJECT PAPERS',
+          head: 'Definition, Decisions, Plan',
+          lines: ['Before any code runs, a project owns', 'its immutable cartridge: what counts', 'as done and what was discarded.'],
+          spot: { x: 0.25, y: 0.14, w: 0.59, h: 0.24 },
+        },
+        {
+          col: C.teal, tag: 'SEPARATION OF RATES',
+          head: 'Active strip != long memory',
+          lines: ['The live action plan opens in 02_Office', 'while long-lived decisions stay clean', 'inside the project folder.'],
+          spot: { x: 0.25, y: 0.40, w: 0.59, h: 0.42 },
+        },
+      ],
+    },
+    {
+      t0: 7, t1: 14, short: '2 · Grounding',
+      kicker: 'PLAN WORKFLOW · STEP 2 OF 6 · COMPOUNDING BASELINE',
+      title: '2 · Knowledge Library: plans start from verified primary notes',
+      img: '../assets/interface-library.png',
+      caption: 'SYNTHETIC FIXTURE · NEXUS CATALOGUE (verified provenance badge + source links)',
+      scrollStart: 0, scrollEnd: 0, fit: 'cover',
+      stepChips: ['Define', 'Ground', 'Hall', 'Live Plan', 'Run & Log', 'Gate & Close'],
+      cards: [
+        {
+          col: C.teal, tag: 'TRUST PROVENANCE',
+          head: 'Checked against sources',
+          lines: ['Every reference note surfaces whether', 'it was verified against primary sources', 'before an agent builds a method on it.'],
+          spot: { x: 0.24, y: 0.12, w: 0.62, h: 0.22 },
+        },
+        {
+          col: C.blue, tag: 'COMPOUNDING FLOOR',
+          head: 'Controls before execution',
+          lines: ['Past empirical lessons (planted faults,', 'split leakage traps) feed straight into', 'the new plan rather than resetting.'],
+          spot: { x: 0.24, y: 0.36, w: 0.62, h: 0.48 },
+        },
+      ],
+    },
+    {
+      t0: 14, t1: 21, short: '3 · Hall of Plans',
+      kicker: 'PLAN WORKFLOW · STEP 3 OF 6 · TRIAGE ACROSS LIVE PLANS',
+      title: '3 · Hall of Plans: one ranked queue across concurrent work',
+      img: '../assets/designs/plan-tracker-hall.jpg',
+      caption: 'INVENTED BIOIMAGE PLAN · HALL OF PLANS (tools/plan_page.py · Spanish working UI)',
+      scrollStart: 0, scrollEnd: 0, fit: 'contain-top',
+      stepChips: ['Define', 'Ground', 'Hall', 'Live Plan', 'Run & Log', 'Gate & Close'],
+      cards: [
+        {
+          col: C.amber, tag: 'FIRST ACTION BANNER',
+          head: 'One bottleneck surfaced first',
+          lines: ['"Decide Cellpose patch size — closes', 'step 2.2 that Claude is working on."', 'Zero digging through chat logs.'],
+          spot: { x: 0.015, y: 0.21, w: 0.64, h: 0.095 },
+        },
+        {
+          col: C.teal, tag: 'STATUS FILTERS',
+          head: 'Do · Read · Running · Paused',
+          lines: ['One color vocabulary across every plan:', 'amber = your decision, blue = read only,', 'teal = agent active right now.'],
+          spot: { x: 0.015, y: 0.44, w: 0.48, h: 0.42 },
+        },
+      ],
+    },
+    {
+      t0: 21, t1: 29, short: '4 · Live Plan',
+      kicker: 'PLAN WORKFLOW · STEP 4 OF 6 · INSIDE CELLSEG-BENCH',
+      title: '4 · Live Plan Page: owner action queue & block progress map',
+      img: '../assets/designs/plan-tracker-plan.jpg',
+      caption: 'INVENTED PLAN · CELLSEG-BENCH (DAPI nuclei segmentation: Cellpose vs. StarDist vs. Otsu)',
+      scrollStart: 0.06, scrollEnd: 0.16, fit: 'scroll-width',
+      stepChips: ['Define', 'Ground', 'Hall', 'Live Plan', 'Run & Log', 'Gate & Close'],
+      cards: [
+        {
+          col: C.amber, tag: 'OWNER QUEUE (TE TOCA)',
+          head: 'Decisions & GPU runs',
+          lines: ['Ranked human tasks with time cost', 'and exact blocking step: 1. Decide patch', 'size (5 min) · 2. Launch StarDist on GPU.'],
+          spot: { x: 0.095, y: 0.56, w: 0.295, h: 0.42 },
+        },
+        {
+          col: C.green, tag: 'BLOCK PROGRESS MAP',
+          head: '4 phases · 4 of 11 steps done',
+          lines: ['Data (3/3 done), Models (2.1 done, 2.2', 'active, 2.3 queued), Evaluation, and', 'Close — always rendered from disk.'],
+          spot: { x: 0.395, y: 0.54, w: 0.515, h: 0.40 },
+        },
+      ],
+    },
+    {
+      t0: 29, t1: 37, short: '5 · Run & Log',
+      kicker: 'PLAN WORKFLOW · STEP 5 OF 6 · EXECUTION, RISKS & COMMITS',
+      title: '5 · Active Agent, Explicit Risks & Verifiable Commit Trail',
+      img: '../assets/designs/plan-tracker-plan.jpg',
+      caption: 'SMOOTH SCROLL · LIVE AGENT CARD + RISK WARNINGS + COMMIT HASHES (8e41c0d2)',
+      scrollStart: 0.38, scrollEnd: 1.0, fit: 'scroll-width',
+      stepChips: ['Define', 'Ground', 'Hall', 'Live Plan', 'Run & Log', 'Gate & Close'],
+      cards: [
+        {
+          col: C.teal, tag: 'CLAUDE NOW + WATCH OUT',
+          head: 'Live run & flagged caveats',
+          lines: ['Shows exact running step (Cellpose', '256px sweep) beside explicit caveats:', 'batch C microscope shift & branch state.'],
+          spot: { x: 0.30, y: 0.27, w: 0.365, h: 0.24 },
+        },
+        {
+          col: C.blue, tag: 'AUDIT COMMIT LOG',
+          head: 'Every metric tied to a hash',
+          lines: ['AP@0.5 improved 0.62 -> 0.78 -> 0.81,', 'each entry linked to its exact commit', '(1c9d3e70, 5b7f29aa, 8e41c0d2).'],
+          spot: { x: 0.092, y: 0.52, w: 0.815, h: 0.43 },
+        },
+      ],
+    },
+    {
+      t0: 37, t1: 44, short: '6 · Gate & Close',
+      kicker: 'PLAN WORKFLOW · STEP 6 OF 6 · HUMAN GATE & COMPOUNDING',
+      title: '6 · Human Review Gate & Triage: lessons return to NEXUS',
+      img: '../assets/design-review-demo.png',
+      imgB: '../assets/designs/notebooks-project-dark.jpg',
+      caption: 'HUMAN GATE (YES / NO / DISCUSS) -> TRIAGE DISTRIBUTES LESSONS BACK INTO NEXUS',
+      scrollStart: 0, scrollEnd: 0, fit: 'scroll-width',
+      stepChips: ['Define', 'Ground', 'Hall', 'Live Plan', 'Run & Log', 'Gate & Close'],
+      cards: [
+        {
+          col: C.amber, tag: 'CLICKABLE REVIEW GATE',
+          head: 'Yes / No / Discuss + JSON',
+          lines: ['Proposals & visual diffs compile into', 'one review sheet with anti-anchoring', 'blur and structured JSON export.'],
+          spot: { x: 0.01, y: 0.006, w: 0.98, h: 0.072 },
+        },
+        {
+          col: C.emerald, tag: 'COMPOUNDING CLOSE',
+          head: 'Higher floor for next plan',
+          lines: ['At close, triage routes decisions, traps,', 'and parked notebook lines into NEXUS', '— lifting the next project baseline.'],
+          spot: { x: 0.18, y: 0.20, w: 0.68, h: 0.68 },
+        },
+      ],
+    },
+  ];
+  const TOTAL = 44;
+
+  // Preload images
+  const imgCache = new Map();
+  const srcs = [...new Set(STAGES.flatMap(s => s.imgB ? [s.img, s.imgB] : [s.img]))];
+  srcs.forEach(src => {
+    const im = new Image();
+    im.onload = () => render(t);
+    im.src = src;
+    imgCache.set(src, im);
+  });
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = reduced ? TOTAL - 0.15 : 0;
+  let playing = !reduced;
+  let speed = 1;
+  let lastTs = performance.now();
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function txt(str, x, y, opts = {}) {
+    const { size = 14, weight = 400, color = C.ink, align = 'left', font = FONT_SANS, mono = false, alpha = 1 } = opts;
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `${weight} ${size}px ${mono ? FONT_MONO : font}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 0; y <= H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+  }
+
+  function currentStageIdx(now) {
+    for (let i = STAGES.length - 1; i >= 0; i--) {
+      if (now >= STAGES[i].t0) return i;
+    }
+    return 0;
+  }
+
+  function drawFramedImage(im, x, y, w, h, fit, scrollFrac) {
+    if (!im || !im.complete || !im.naturalWidth) {
+      ctx.fillStyle = '#121926';
+      ctx.fillRect(x, y, w, h);
+      return;
+    }
+    const nw = im.naturalWidth, nh = im.naturalHeight;
+    if (fit === 'scroll-width') {
+      // Fit exact width (1120), scroll vertically through tall document (1280x1596 -> scaled height ~1396)
+      const scale = w / nw;
+      const drawnH = nh * scale;
+      const maxOffset = Math.max(0, drawnH - h);
+      const oy = -maxOffset * clamp01(scrollFrac);
+      ctx.fillStyle = '#f6f5f0';
+      ctx.fillRect(x, y, w, h);
+      ctx.drawImage(im, x, y + oy, w, drawnH);
+      // Subtle scroll thumb on right edge of window
+      if (maxOffset > 10) {
+        const thumbH = Math.max(48, (h / drawnH) * (h - 24));
+        const thumbY = y + 12 + (h - 24 - thumbH) * clamp01(scrollFrac);
+        ctx.save();
+        ctx.fillStyle = 'rgba(31, 44, 60, 0.35)';
+        roundRect(x + w - 10, thumbY, 5, thumbH, 2.5);
+        ctx.fill();
+        ctx.restore();
+      }
+      return;
+    }
+    if (fit === 'contain-top') {
+      ctx.fillStyle = '#f6f5f0';
+      ctx.fillRect(x, y, w, h);
+      const scale = Math.min(w / nw, h / nh);
+      const dw = nw * scale, dh = nh * scale;
+      const dx = x + (w - dw) / 2;
+      ctx.drawImage(im, dx, y, dw, dh);
+      return;
+    }
+    // cover
+    const ir = nw / nh, br = w / h;
+    let sx = 0, sy = 0, sw = nw, sh = nh;
+    if (ir > br) { sw = sh * br; sx = (nw - sw) / 2; }
+    else { sh = sw / br; sy = (nh - sh) / 2; }
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function render(now) {
+    drawGrid();
+    const idx = currentStageIdx(now);
+    const st = STAGES[idx];
+    const dur = st.t1 - st.t0;
+    const local = clamp01((now - st.t0) / dur);
+    const enter = ease(clamp01((now - st.t0) / 0.50));
+    const exit = idx < STAGES.length - 1 ? 1 - ease(clamp01((now - (st.t1 - 0.30)) / 0.30)) : 1;
+    const vis = enter * exit;
+
+    // Header
+    txt(st.kicker, 48, 44, { size: 12.5, weight: 700, mono: true, color: C.teal, alpha: 0.92 * vis });
+    txt(st.title, 48, 80, { size: 27.5, weight: 700, font: FONT_SERIF, color: C.ink, alpha: vis });
+
+    // Top 6-step breadcrumb pipeline bar right above the window (y = 94..112)
+    let bx = 48;
+    st.stepChips.forEach((chip, ci) => {
+      const done = ci < idx;
+      const active = ci === idx;
+      const cw = 158;
+      ctx.save();
+      roundRect(bx, 94, cw, 18, 9);
+      ctx.fillStyle = active ? 'rgba(92, 208, 179, 0.22)' : done ? 'rgba(131, 193, 103, 0.14)' : 'rgba(255,255,255,0.04)';
+      ctx.fill();
+      ctx.strokeStyle = active ? C.teal : done ? 'rgba(131,193,103,0.45)' : 'rgba(255,255,255,0.08)';
+      ctx.lineWidth = 1;
+      ctx.stroke();
+      ctx.restore();
+      txt(`${ci + 1}. ${chip}`, bx + cw / 2, 107, {
+        size: 10.5, weight: active ? 700 : 500, mono: true,
+        color: active ? C.teal : done ? C.green : C.muted, align: 'center',
+      });
+      if (ci < st.stepChips.length - 1) {
+        txt('→', bx + cw + 14, 107, { size: 11, color: done ? C.green : '#475569', align: 'center' });
+      }
+      bx += cw + 28;
+    });
+
+    // Main framed window
+    const yOff = (1 - enter) * 12;
+    const scrollFrac = st.scrollStart + (st.scrollEnd - st.scrollStart) * ease(clamp01((local - 0.12) / 0.72));
+
+    ctx.save();
+    ctx.globalAlpha = vis;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 12;
+    roundRect(FX, FY + yOff, FW, FH, 14);
+    ctx.fillStyle = '#0f1622';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = vis;
+    roundRect(FX, FY + yOff, FW, FH, 14);
+    ctx.clip();
+
+    const im = imgCache.get(st.img);
+    drawFramedImage(im, FX, FY + yOff, FW, FH, st.fit, scrollFrac);
+
+    // Stage 6 smooth crossfade from Review Gate -> Project Notebook / Triage
+    let mixB = 0;
+    if (st.imgB) {
+      mixB = ease(clamp01((local - 0.52) / 0.12));
+      if (mixB > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = vis * mixB;
+        drawFramedImage(imgCache.get(st.imgB), FX, FY + yOff, FW, FH, 'cover', 0);
+        ctx.restore();
+      }
+    }
+
+    // Active spotlight rectangle inside frame
+    const activeCardIdx = local < 0.50 ? 0 : 1;
+    st.cards.forEach((c, ci) => {
+      if (st.imgB && ((ci === 0 && mixB > 0.5) || (ci === 1 && mixB <= 0.5))) return;
+      const isAct = ci === activeCardIdx;
+      const sp = c.spot;
+      const rx = FX + sp.x * FW;
+      const ry = FY + yOff + sp.y * FH;
+      const rw = sp.w * FW;
+      const rh = sp.h * FH;
+      ctx.save();
+      ctx.globalAlpha = vis * (isAct ? 1 : 0.28);
+      if (isAct) { ctx.shadowColor = c.col; ctx.shadowBlur = 16; }
+      roundRect(rx, ry, rw, rh, 10);
+      ctx.fillStyle = isAct ? (c.col + '18') : 'transparent';
+      ctx.fill();
+      ctx.strokeStyle = c.col;
+      ctx.lineWidth = isAct ? 2.6 : 1.2;
+      if (!isAct) ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    });
+
+    ctx.restore(); // end clip
+
+    // Outer border
+    ctx.save();
+    ctx.globalAlpha = vis;
+    roundRect(FX, FY + yOff, FW, FH, 14);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Footer caption under frame
+    txt(st.caption, FX + 4, FY + FH + 26 + yOff, {
+      size: 11.5, weight: 600, mono: true, color: C.muted, alpha: vis * 0.9,
+    });
+
+    // Right Editorial Rail (2 generous cards + clean bottom status pill above Live Jump button)
+    const cardH = 264, gap = 28;
+    st.cards.forEach((c, ci) => {
+      const cy = FY + ci * (cardH + gap) + yOff;
+      const isAct = ci === activeCardIdx;
+      const cAlpha = vis * ease(clamp01(local * 2.4 - ci * 0.25 + 0.5));
+
+      ctx.save();
+      ctx.globalAlpha = cAlpha * (isAct ? 1 : 0.64);
+      if (isAct) { ctx.shadowColor = c.col; ctx.shadowBlur = 16; }
+      roundRect(RX, cy, RW, cardH, 14);
+      ctx.fillStyle = isAct ? '#152031' : C.cardBg;
+      ctx.fill();
+      ctx.strokeStyle = isAct ? c.col : C.cardStroke;
+      ctx.lineWidth = isAct ? 2.2 : 1.3;
+      ctx.stroke();
+      ctx.restore();
+
+      if (isAct) {
+        ctx.save();
+        ctx.globalAlpha = cAlpha;
+        roundRect(RX + 1, cy + 20, 4, cardH - 40, 2);
+        ctx.fillStyle = c.col;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const tx = RX + 24;
+      txt(c.tag, tx, cy + 38, { size: 11.5, weight: 700, mono: true, color: c.col, alpha: cAlpha });
+      txt(c.head, tx, cy + 78, { size: 20, weight: 700, color: C.ink, alpha: cAlpha });
+      c.lines.forEach((ln, li) => {
+        txt(ln, tx, cy + 120 + li * 28, { size: 15, color: isAct ? C.ink2 : C.muted, alpha: cAlpha * (isAct ? 0.96 : 0.78) });
+      });
+
+      // Connector line from active card into spotlight
+      const visibleOnScreen = !st.imgB || (ci === 0 && mixB <= 0.5) || (ci === 1 && mixB > 0.5);
+      if (isAct && visibleOnScreen) {
+        const sp = c.spot;
+        const sx = FX + (sp.x + sp.w) * FW;
+        const sy = FY + yOff + (sp.y + sp.h * 0.5) * FH;
+        const ex = RX - 2;
+        const ey = cy + cardH * 0.5;
+        const mx = FX + FW + 18;
+        ctx.save();
+        ctx.globalAlpha = cAlpha * 0.85;
+        ctx.strokeStyle = c.col;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(mx, ey);
+        ctx.lineTo(mx, sy);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = c.col;
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+
+    // Quiet artifact note card above the bottom-right live CTA button
+    const noteY = FY + 2 * cardH + gap + 22 + yOff;
+    ctx.save();
+    ctx.globalAlpha = vis * 0.88;
+    roundRect(RX, noteY, RW, 82, 12);
+    ctx.fillStyle = 'rgba(18, 25, 38, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
+    ctx.restore();
+    txt('SYNTHETIC RESEARCH PLAN', RX + 20, noteY + 28, { size: 10.5, weight: 700, mono: true, color: C.teal, alpha: vis });
+    txt('cellseg-bench · DAPI nuclei benchmark', RX + 20, noteY + 50, { size: 13.5, weight: 600, color: C.ink2, alpha: vis });
+    txt('Real tools/plan_page.py template on invented data', RX + 20, noteY + 69, { size: 11.5, color: C.muted, alpha: vis });
+  }
+
+  // Controls wiring (identical UX contract to docs/index.html)
+  const playBtn = document.getElementById('play');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const scrub = document.getElementById('scrub');
+  const lbl = document.getElementById('lbl');
+  const spd = document.getElementById('spd');
+  const dotsWrap = document.getElementById('dots');
+
+  const dotBtns = STAGES.map(st => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dot';
+    b.title = st.title; b.setAttribute('aria-label', st.title);
+    b.addEventListener('click', () => {
+      seek(playing ? st.t0 + 0.1 : st.t0 + (st.t1 - st.t0) * 0.72);
+    });
+    dotsWrap.appendChild(b);
+    return b;
+  });
+
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(2, Math.round(r.width * dpr));
+    cv.height = Math.max(2, Math.round(r.height * dpr));
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    render(t);
+  }
+
+  function syncUI() {
+    const idx = currentStageIdx(t);
+    scrub.value = t.toFixed(2);
+    lbl.textContent = `${STAGES[idx].short}`;
+    playBtn.textContent = playing ? 'Pause' : 'Play';
+    dotBtns.forEach((b, i) => b.setAttribute('aria-current', i === idx ? 'step' : 'false'));
+  }
+
+  function seek(nt) {
+    t = Math.max(0, Math.min(TOTAL, nt));
+    render(t);
+    syncUI();
+  }
+
+  function toggle() {
+    if (!playing && t >= TOTAL - 0.1) t = 0;
+    playing = !playing;
+    lastTs = performance.now();
+    syncUI();
+  }
+
+  function stepStage(delta) {
+    const idx = currentStageIdx(t);
+    const nextIdx = Math.max(0, Math.min(STAGES.length - 1, idx + delta));
+    playing = false;
+    const st = STAGES[nextIdx];
+    seek(st.t0 + (st.t1 - st.t0) * 0.72);
+  }
+
+  playBtn.addEventListener('click', toggle);
+  cv.addEventListener('click', toggle);
+  prevBtn.addEventListener('click', () => stepStage(-1));
+  nextBtn.addEventListener('click', () => stepStage(1));
+  scrub.addEventListener('input', e => { playing = false; seek(parseFloat(e.target.value)); });
+  spd.addEventListener('change', e => { speed = parseFloat(e.target.value); });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); stepStage(1); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); stepStage(-1); }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  syncUI();
+
+  function loop(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.1);
+    lastTs = ts;
+    if (playing) {
+      t += dt * speed;
+      if (t >= TOTAL) { t = TOTAL; playing = false; }
+      render(t);
+      syncUI();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

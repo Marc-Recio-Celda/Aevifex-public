@@ -214,6 +214,7 @@ launch() {  # launch start|resume
   fi
   # A simple command in the background, so that $! is the session's own process.
   (cd "$RUN" || exit 2
+   trap '' HUP
    setsid nohup env ${drop[@]+"${drop[@]}"} AEVIFEX_AUTONOMOUS=1 "${cmd[@]}" >> "$OUT" 2>&1 < /dev/null &
    echo $! > "$PIDF")
   pid="$(cat "$PIDF")"

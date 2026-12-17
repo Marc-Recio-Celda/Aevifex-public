@@ -1,0 +1,736 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aevifex · Companion App Tour</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #070a0f; color: #eef2f6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+  .viewport {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px 20px 84px;
+  }
+  #stage {
+    position: relative;
+    width: min(100%, calc((100vh - 102px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .07);
+    background: #0b0f17;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+  .nav-pills {
+    position: absolute; top: 16px; right: 20px; z-index: 20;
+    display: flex; align-items: center; gap: 4px;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(15, 21, 31, .82);
+    border: 1px solid rgba(255, 255, 255, .10);
+    backdrop-filter: blur(10px);
+    opacity: .86; transition: opacity .18s ease;
+  }
+  .nav-pills:hover { opacity: 1; }
+  .nav-pills a {
+    color: #cbd5e1; text-decoration: none;
+    font: 500 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 4px 8px; border-radius: 999px;
+    transition: background .15s, color .15s;
+  }
+  .nav-pills a:hover { background: rgba(92, 208, 179, .14); color: #5cd0b3; }
+  .nav-pills a.active { background: rgba(92, 208, 179, .20); color: #5cd0b3; font-weight: 700; }
+  .nav-pills .sep { color: rgba(255, 255, 255, .20); font-size: 10px; }
+
+  .dock {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 16px; border-radius: 999px;
+    background: rgba(15, 21, 31, .88);
+    border: 1px solid rgba(255, 255, 255, .10);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+    max-width: calc(100vw - 24px);
+  }
+  .btn {
+    appearance: none; border: 0; background: rgba(255, 255, 255, .07); color: #e2e8f0;
+    height: 32px; min-width: 32px; padding: 0 10px; border-radius: 999px;
+    font: 600 12.5px/1 inherit; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background .15s, color .15s;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+  .btn--play { background: #1f9e7a; color: #04130f; padding: 0 14px; }
+  .btn--play:hover { background: #26b88f; color: #04130f; }
+
+  .dots { display: flex; align-items: center; gap: 6px; }
+  .dot {
+    appearance: none; border: 0; cursor: pointer;
+    height: 8px; width: 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    transition: width .22s ease, background .22s ease;
+  }
+  .dot:hover { background: rgba(255, 255, 255, .5); }
+  .dot[aria-current="step"] { width: 24px; background: #5cd0b3; }
+
+  .scrub {
+    width: 150px; accent-color: #5cd0b3; cursor: pointer;
+    height: 4px; opacity: .85;
+  }
+  .stage-lbl {
+    font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #94a3b8; white-space: nowrap; min-width: 126px; text-align: left;
+  }
+  .spd {
+    appearance: none; background: rgba(255, 255, 255, .06); color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, .10); border-radius: 999px;
+    padding: 5px 8px; font: 600 11.5px/1 ui-monospace, monospace; cursor: pointer;
+  }
+  @media (max-width: 780px) {
+    .scrub, .stage-lbl { display: none; }
+    .dock { gap: 8px; padding: 8px 12px; }
+    .nav-pills { top: 8px; right: 8px; padding: 4px 7px; }
+    .nav-pills a { font-size: 10px; padding: 3px 6px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport">
+  <div id="stage">
+    <nav class="nav-pills" aria-label="Aevifex visual showcases">
+      <a href="../index.html">Harness</a>
+      <span class="sep">·</span>
+      <a href="./" class="active" aria-current="page">App</a>
+      <span class="sep">·</span>
+      <a href="../workflow/">Plan Workflow</a>
+      <span class="sep">·</span>
+      <a href="../demo/design-review/">Review Gate</a>
+      <span class="sep">·</span>
+      <a href="https://github.com/Marc-Recio-Celda/Aevifex-public">GitHub</a>
+    </nav>
+    <canvas id="cv" aria-label="Single-sequence visual showcase of the Aevifex companion app across 13 synthetic UI design captures"></canvas>
+  </div>
+</div>
+
+<div class="dock" role="toolbar" aria-label="Playback controls">
+  <button type="button" class="btn btn--play" id="play" aria-label="Play or pause">Pause</button>
+  <button type="button" class="btn" id="prev" aria-label="Previous scene" title="Previous scene (Left arrow)">&#8592;</button>
+  <button type="button" class="btn" id="next" aria-label="Next scene" title="Next scene (Right arrow)">&#8594;</button>
+  <div class="dots" id="dots" role="tablist" aria-label="App showcase scenes"></div>
+  <input type="range" class="scrub" id="scrub" min="0" max="45" step="0.02" value="0" aria-label="Timeline">
+  <span class="stage-lbl" id="lbl">1/6 · Home</span>
+  <select class="spd" id="spd" aria-label="Playback speed">
+    <option value="0.75">0.75x</option>
+    <option value="1" selected>1x</option>
+    <option value="1.5">1.5x</option>
+  </select>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const W = 1600, H = 900;
+  const C = {
+    bg: '#0b0f17',
+    grid: 'rgba(148, 163, 184, 0.055)',
+    ink: '#f1f5f9',
+    ink2: '#cbd5e1',
+    muted: '#7e8fa6',
+    cardBg: '#121926',
+    cardStroke: '#263447',
+    teal: '#5cd0b3',
+    emerald: '#22c58b',
+    blue: '#58c4dd',
+    amber: '#f0ac5f',
+    plum: '#b589d6',
+  };
+
+  const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif';
+  const FONT_SERIF = 'Georgia, "Times New Roman", serif';
+  const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+  // Exact 1600x1000 native aspect ratio frame on left + editorial callout rail on right
+  const FX = 48, FY = 122, FW = 1120, FH = 700;
+  const RX = 1204, RW = 348;
+
+  const SCENES = [
+    {
+      t0: 0, t1: 8, short: 'Home',
+      kicker: 'COMPANION APP · 100% SYNTHETIC UI DESIGNS',
+      title: '1 · Home: one desk over plain NEXUS markdown files',
+      mode: 'wipe',
+      imgA: '../assets/designs/home-light.jpg', labelA: 'Light · Warm Paper',
+      imgB: '../assets/designs/home-dark.jpg',  labelB: 'Dark · Moss Night',
+      splitAt: 0.45,
+      cards: [
+        {
+          col: C.teal, tag: 'LIVE PLANS STRIP',
+          head: 'What needs you vs. what runs',
+          lines: ['Surface every active plan at a glance:', 'which agent works now and how many', 'decisions wait for your yes.'],
+          spot: { x: 0.175, y: 0.31, w: 0.495, h: 0.185, on: 'both' },
+        },
+        {
+          col: C.amber, tag: 'DAY RHYTHM',
+          head: 'Calendar & ruled agenda',
+          lines: ['Your time blocks and handwritten', 'daily notes live beside project work,', 'never scattered across five apps.'],
+          spot: { x: 0.68, y: 0.32, w: 0.305, h: 0.56, on: 'both' },
+        },
+        {
+          col: C.plum, tag: 'LIGHT <-> DARK',
+          head: 'Zero hidden database',
+          lines: ['Library, Workshop, Vault, and Notebooks', 'render straight from versioned files', 'with automatic Light & Dark palettes.'],
+          spot: { x: 0.175, y: 0.51, w: 0.495, h: 0.41, on: 'both' },
+        },
+      ],
+    },
+    {
+      t0: 8, t1: 16, short: 'Agenda & Cal',
+      kicker: 'COMPANION APP · HUMAN-GATED SCHEDULING',
+      title: '2 · Agenda & Calendar: agents propose, the human schedules',
+      mode: 'cross',
+      imgA: '../assets/designs/agenda-two-days-dark.jpg', labelA: 'Two-day ruled notebook (Dark)',
+      imgB: '../assets/designs/calendar-week.jpg',        labelB: 'Unified week calendar (Light)',
+      splitAt: 0.50,
+      cards: [
+        {
+          col: C.teal, tag: 'PAPER NOTEBOOK',
+          head: 'Two-day spiral desk sheet',
+          lines: ['Pull calendar blocks into your day', 'sheet, attach checklists, and send notes', 'back without losing raw prose.'],
+          spot: { x: 0.20, y: 0.13, w: 0.59, h: 0.80, on: 'A' },
+        },
+        {
+          col: C.amber, tag: 'OWNER-ONLY WRITES',
+          head: 'Enforced by guard.py',
+          lines: ['Daily agenda markdown is owner-only:', 'agents read schedule context freely,', 'never silently overwrite your day.'],
+          spot: { x: 0.24, y: 0.67, w: 0.25, h: 0.22, on: 'A' },
+        },
+        {
+          col: C.blue, tag: 'AGENT PROPOSALS',
+          head: 'Accept or Discard slots',
+          lines: ['In week view, Claude suggests open', 'study/work blocks on the right rail;', 'nothing lands until you click Accept.'],
+          spot: { x: 0.77, y: 0.28, w: 0.215, h: 0.21, on: 'B' },
+        },
+      ],
+    },
+    {
+      t0: 16, t1: 23, short: 'Vault Map',
+      kicker: 'COMPANION APP · SPATIAL FILE EXPLORER',
+      title: '3 · Vault: local disks, remote server & treemap mosaic',
+      mode: 'cross',
+      imgA: '../assets/designs/vault-mosaic.jpg', labelA: 'Treemap mosaic · recency shaded',
+      imgB: '../assets/designs/vault-list.jpg',   labelB: 'Structured file & app table',
+      splitAt: 0.54,
+      cards: [
+        {
+          col: C.teal, tag: 'SPATIAL MOSAIC',
+          head: 'See where data & work live',
+          lines: ['Tile area reflects file count; shade', 'tracks recency (today -> older) so', 'bloated or active folders pop instantly.'],
+          spot: { x: 0.34, y: 0.18, w: 0.47, h: 0.52, on: 'A' },
+        },
+        {
+          col: C.blue, tag: 'MULTI-MACHINE',
+          head: 'One sidebar across hosts',
+          lines: ['Switch cleanly between Aevifex,', 'local home, HDD archive, and your', 'remote compute server mount.'],
+          spot: { x: 0.18, y: 0.54, w: 0.145, h: 0.24, on: 'both' },
+        },
+        {
+          col: C.amber, tag: 'FOLDER INSPECTOR',
+          head: 'Metadata & openers',
+          lines: ['Inspect size, 30-day churn, missing', 'AGENTS/README warnings, and exact', 'default reader per file extension.'],
+          spot: { x: 0.825, y: 0.14, w: 0.16, h: 0.74, on: 'A' },
+        },
+      ],
+    },
+    {
+      t0: 23, t1: 30, short: 'Notebooks',
+      kicker: 'COMPANION APP · ZERO-FRICTION CAPTURE',
+      title: '4 · Notebooks: stray thoughts captured without breaking flow',
+      mode: 'cross',
+      imgA: '../assets/designs/notebooks.jpg',              labelA: 'General notebook · Owner notes',
+      imgB: '../assets/designs/notebooks-project-dark.jpg', labelB: 'Project notebook · Dark mode',
+      splitAt: 0.50,
+      cards: [
+        {
+          col: C.amber, tag: 'PROJECT SHELF',
+          head: 'Color-coded spiral binders',
+          lines: ['Every project keeps its own inbox', 'notebook with live unread counts', 'ready for scheduled triage drains.'],
+          spot: { x: 0.185, y: 0.10, w: 0.80, h: 0.085, on: 'both' },
+        },
+        {
+          col: C.teal, tag: 'PROVENANCE TABS',
+          head: 'Human vs. agent separated',
+          lines: ['Filter by Hand-written (owner-only),', 'Dictated, Agents, or Parked ideas —', 'source attribution never blurs.'],
+          spot: { x: 0.36, y: 0.17, w: 0.39, h: 0.05, on: 'both' },
+        },
+        {
+          col: C.plum, tag: 'QUEUE -> TRIAGE',
+          head: 'One line per entry',
+          lines: ['Stray observations stay out of active', 'plans until Monday triage routes each', 'line with explicit owner confirmation.'],
+          spot: { x: 0.32, y: 0.22, w: 0.52, h: 0.67, on: 'both' },
+        },
+      ],
+    },
+    {
+      t0: 30, t1: 38, short: 'Workshop',
+      kicker: 'COMPANION APP · TOOLS & SKILL DRIFT MONITOR',
+      title: '5 · Workshop: living cheat sheets & live skill sync board',
+      mode: 'cross',
+      imgA: '../assets/designs/workshop-tools.jpg',  labelA: 'Pinboard · Cheat sheets & tutorials',
+      imgB: '../assets/designs/workshop-skills.jpg', labelB: 'Skills drift & sync monitor',
+      splitAt: 0.48,
+      cards: [
+        {
+          col: C.teal, tag: 'CORKBOARD DOCS',
+          head: 'Copyable daily commands',
+          lines: ['Git, Terminal, Docker, and LaTeX', 'notes you actually wrote while learning,', 'with one-click copy and recents bar.'],
+          spot: { x: 0.195, y: 0.18, w: 0.785, h: 0.78, on: 'A' },
+        },
+        {
+          col: C.amber, tag: 'SKILL DRIFT',
+          head: 'Zero hand-maintained drift',
+          lines: ['Compares local skills/*/SKILL.md', 'against synced Claude Desktop copies:', 'Outdated, Unuploaded, or Retired.'],
+          spot: { x: 0.20, y: 0.125, w: 0.76, h: 0.13, on: 'B' },
+        },
+        {
+          col: C.plum, tag: 'PINNED CARDS',
+          head: 'Exact file diff & status',
+          lines: ['Each card flags which file diverged', '(SKILL.md or template) and when it', 'changed — auditable at a glance.'],
+          spot: { x: 0.205, y: 0.295, w: 0.75, h: 0.66, on: 'B' },
+        },
+      ],
+    },
+    {
+      t0: 38, t1: 45, short: 'Chrome & Mobile',
+      kicker: 'COMPANION APP · SYSTEMATIC INTERFACE GRAMMAR',
+      title: '6 · Consistent chrome: one grammar from desktop to mobile',
+      mode: 'cross',
+      imgA: '../assets/designs/toolbar-per-page.jpg', labelA: 'Desktop secondary bar across every view',
+      imgB: '../assets/designs/toolbar-mobile.jpg',   labelB: 'Single-bar responsive mobile collapse',
+      splitAt: 0.52,
+      cards: [
+        {
+          col: C.teal, tag: 'FIXED GLOBAL RAIL',
+          head: 'Same 5 icons on every screen',
+          lines: ['Search, quick note, alerts, drawer,', 'and inspector stay pinned in identical', 'order across all 8 app rooms.'],
+          spot: { x: 0.85, y: 0.15, w: 0.145, h: 0.83, on: 'A' },
+        },
+        {
+          col: C.blue, tag: 'PREDICTABLE ORDER',
+          head: 'Navigate · View · Find · Act',
+          lines: ['Page-specific controls follow one', 'strict left-to-right grammar separated', 'by quiet vertical hairlines.'],
+          spot: { x: 0.16, y: 0.15, w: 0.68, h: 0.83, on: 'A' },
+        },
+        {
+          col: C.amber, tag: 'MOBILE COLLAPSE',
+          head: 'Zero lost controls on phone',
+          lines: ['View switches and search tuck cleanly', 'under a single "···" menu while alerts', 'and quick-capture remain one tap away.'],
+          spot: { x: 0.01, y: 0.20, w: 0.96, h: 0.50, on: 'B' },
+        },
+      ],
+    },
+  ];
+  const TOTAL = 45;
+
+  // Preload all unique images cleanly
+  const imgCache = new Map();
+  let loadedCount = 0;
+  const allSrcs = [...new Set(SCENES.flatMap(s => [s.imgA, s.imgB]))];
+  allSrcs.forEach(src => {
+    const im = new Image();
+    im.onload = () => { loadedCount++; render(t); };
+    im.src = src;
+    imgCache.set(src, im);
+  });
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let t = reduced ? TOTAL - 0.15 : 0;
+  let playing = !reduced;
+  let speed = 1;
+  let lastTs = performance.now();
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const ease = v => { v = clamp01(v); return v * v * (3 - 2 * v); };
+  const S = (now, a, b) => ease((now - a) / (b - a));
+
+  function roundRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function txt(str, x, y, opts = {}) {
+    const { size = 14, weight = 400, color = C.ink, align = 'left', font = FONT_SANS, mono = false, alpha = 1 } = opts;
+    if (alpha <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha = alpha;
+    ctx.font = `${weight} ${size}px ${mono ? FONT_MONO : font}`;
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.textBaseline = 'alphabetic';
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 0; x <= W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 0; y <= H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+  }
+
+  function currentSceneIdx(now) {
+    for (let i = SCENES.length - 1; i >= 0; i--) {
+      if (now >= SCENES[i].t0) return i;
+    }
+    return 0;
+  }
+
+  function drawImageCover(im, x, y, w, h) {
+    if (!im || !im.complete || !im.naturalWidth) {
+      ctx.fillStyle = '#121926';
+      ctx.fillRect(x, y, w, h);
+      return;
+    }
+    const ir = im.naturalWidth / im.naturalHeight;
+    const br = w / h;
+    let sx = 0, sy = 0, sw = im.naturalWidth, sh = im.naturalHeight;
+    if (ir > br) { sw = sh * br; sx = (im.naturalWidth - sw) / 2; }
+    else { sh = sw / br; sy = (im.naturalHeight - sh) / 2; }
+    ctx.drawImage(im, sx, sy, sw, sh, x, y, w, h);
+  }
+
+  function render(now) {
+    drawGrid();
+    const idx = currentSceneIdx(now);
+    const sc = SCENES[idx];
+    const dur = sc.t1 - sc.t0;
+    const local = clamp01((now - sc.t0) / dur);
+    const enter = ease(clamp01((now - sc.t0) / 0.55));
+    const exit = idx < SCENES.length - 1 ? 1 - ease(clamp01((now - (sc.t1 - 0.35)) / 0.35)) : 1;
+    const vis = enter * exit;
+
+    // Header
+    txt(sc.kicker, 48, 46, { size: 12.5, weight: 700, mono: true, color: C.teal, alpha: 0.92 * vis });
+    txt(sc.title, 48, 84, { size: 28, weight: 700, font: FONT_SERIF, color: C.ink, alpha: vis });
+
+    // Top subtle progress indicator bar for scene
+    ctx.save();
+    ctx.globalAlpha = 0.25;
+    ctx.fillStyle = '#334155';
+    roundRect(48, 100, FW, 3, 1.5);
+    ctx.fill();
+    ctx.globalAlpha = 0.9;
+    ctx.fillStyle = C.teal;
+    roundRect(48, 100, FW * local, 3, 1.5);
+    ctx.fill();
+    ctx.restore();
+
+    // Determine image blend or wipe
+    const imA = imgCache.get(sc.imgA);
+    const imB = imgCache.get(sc.imgB);
+    let mixB = 0;
+    let wipeX = FW;
+    if (sc.mode === 'wipe') {
+      // Smooth back-and-forth or left-to-right Light -> Dark wipe
+      const wp = ease(clamp01((local - 0.24) / 0.42));
+      wipeX = FW * (1 - wp);
+      mixB = wp > 0.5 ? 1 : 0;
+    } else {
+      mixB = ease(clamp01((local - (sc.splitAt - 0.05)) / 0.10));
+    }
+
+    // Main framed screenshot window (exact 16:10)
+    const yOff = (1 - enter) * 14;
+    ctx.save();
+    ctx.globalAlpha = vis;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
+    ctx.shadowBlur = 32;
+    ctx.shadowOffsetY = 12;
+    roundRect(FX, FY + yOff, FW, FH, 14);
+    ctx.fillStyle = '#0f1622';
+    ctx.fill();
+    ctx.restore();
+
+    ctx.save();
+    ctx.globalAlpha = vis;
+    roundRect(FX, FY + yOff, FW, FH, 14);
+    ctx.clip();
+
+    if (sc.mode === 'wipe') {
+      // Draw Dark on right, Light clipped to left of wipeX
+      drawImageCover(imB, FX, FY + yOff, FW, FH);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(FX, FY + yOff, wipeX, FH);
+      ctx.clip();
+      drawImageCover(imA, FX, FY + yOff, FW, FH);
+      ctx.restore();
+
+      // Luminous wipe handle line when wiping
+      if (wipeX > 6 && wipeX < FW - 6) {
+        ctx.save();
+        ctx.strokeStyle = C.teal;
+        ctx.lineWidth = 2.5;
+        ctx.shadowColor = C.teal;
+        ctx.shadowBlur = 14;
+        ctx.beginPath();
+        ctx.moveTo(FX + wipeX, FY + yOff);
+        ctx.lineTo(FX + wipeX, FY + yOff + FH);
+        ctx.stroke();
+        // Pill badge on wipe divider
+        roundRect(FX + wipeX - 54, FY + yOff + 14, 108, 24, 12);
+        ctx.fillStyle = 'rgba(11, 15, 23, 0.88)';
+        ctx.fill();
+        ctx.strokeStyle = C.teal;
+        ctx.lineWidth = 1.2;
+        ctx.stroke();
+        txt('LIGHT  |  DARK', FX + wipeX, FY + yOff + 30, { size: 10, weight: 700, mono: true, color: C.teal, align: 'center' });
+        ctx.restore();
+      }
+    } else {
+      drawImageCover(imA, FX, FY + yOff, FW, FH);
+      if (mixB > 0.01) {
+        ctx.save();
+        ctx.globalAlpha = vis * mixB;
+        drawImageCover(imB, FX, FY + yOff, FW, FH);
+        ctx.restore();
+      }
+    }
+
+    // Draw active spotlight rectangle inside the clipped screenshot frame
+    const activeCardIdx = Math.min(2, Math.floor(local * 3));
+    const showingB = sc.mode === 'wipe' ? (wipeX < FW * 0.5) : (mixB > 0.5);
+
+    sc.cards.forEach((c, ci) => {
+      const sp = c.spot;
+      const matchesView = sp.on === 'both' || (sp.on === 'A' && !showingB) || (sp.on === 'B' && showingB);
+      if (!matchesView) return;
+      const isAct = ci === activeCardIdx;
+      const rx = FX + sp.x * FW;
+      const ry = FY + yOff + sp.y * FH;
+      const rw = sp.w * FW;
+      const rh = sp.h * FH;
+
+      ctx.save();
+      ctx.globalAlpha = vis * (isAct ? 1 : 0.25);
+      if (isAct) {
+        ctx.shadowColor = c.col;
+        ctx.shadowBlur = 18;
+      }
+      roundRect(rx, ry, rw, rh, 10);
+      ctx.fillStyle = isAct ? (c.col + '18') : 'transparent';
+      ctx.fill();
+      ctx.strokeStyle = c.col;
+      ctx.lineWidth = isAct ? 2.6 : 1.2;
+      if (!isAct) ctx.setLineDash([5, 5]);
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+    });
+
+    ctx.restore(); // end clip
+
+    // Crisp outer frame border
+    ctx.save();
+    ctx.globalAlpha = vis;
+    roundRect(FX, FY + yOff, FW, FH, 14);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.14)';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.restore();
+
+    // Subtle footer caption beneath screenshot showing which synthetic capture is displayed
+    const activeLbl = showingB ? sc.labelB : sc.labelA;
+    txt(`SYNTHETIC DESIGN CAPTURE · ${activeLbl.toUpperCase()}`, FX + 4, FY + FH + 26 + yOff, {
+      size: 11.5, weight: 600, mono: true, color: C.muted, alpha: vis * 0.9,
+    });
+    // Mini 1/2 indicator dots on right of screenshot footer
+    const dotY = FY + FH + 22 + yOff;
+    ctx.save();
+    ctx.globalAlpha = vis;
+    ctx.fillStyle = !showingB ? C.teal : '#334155';
+    roundRect(FX + FW - 46, dotY - 3, !showingB ? 22 : 8, 6, 3);
+    ctx.fill();
+    ctx.fillStyle = showingB ? C.teal : '#334155';
+    roundRect(FX + FW - (showingB ? 22 : 12), dotY - 3, showingB ? 22 : 8, 6, 3);
+    ctx.fill();
+    ctx.restore();
+
+    // Right Editorial Callout Rail (3 stacked cards with active highlight + connector beam)
+    const cardH = 206, gap = 26;
+    sc.cards.forEach((c, ci) => {
+      const cy = FY + ci * (cardH + gap) + yOff;
+      const isAct = ci === activeCardIdx;
+      const cAlpha = vis * ease(clamp01((local * 3) - ci * 0.25 + 0.45));
+
+      ctx.save();
+      ctx.globalAlpha = cAlpha * (isAct ? 1 : 0.62);
+      if (isAct) {
+        ctx.shadowColor = c.col;
+        ctx.shadowBlur = 16;
+      }
+      roundRect(RX, cy, RW, cardH, 14);
+      ctx.fillStyle = isAct ? '#152031' : C.cardBg;
+      ctx.fill();
+      ctx.strokeStyle = isAct ? c.col : C.cardStroke;
+      ctx.lineWidth = isAct ? 2.2 : 1.3;
+      ctx.stroke();
+      ctx.restore();
+
+      // Left accent bar inside active card
+      if (isAct) {
+        ctx.save();
+        ctx.globalAlpha = cAlpha;
+        roundRect(RX + 1, cy + 18, 4, cardH - 36, 2);
+        ctx.fillStyle = c.col;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      const tx = RX + 22;
+      txt(c.tag, tx, cy + 34, { size: 11, weight: 700, mono: true, color: c.col, alpha: cAlpha * (isAct ? 1 : 0.78) });
+      txt(c.head, tx, cy + 68, { size: 18.5, weight: 700, color: C.ink, alpha: cAlpha * (isAct ? 1 : 0.75) });
+      c.lines.forEach((ln, li) => {
+        txt(ln, tx, cy + 104 + li * 25, { size: 14.5, color: isAct ? C.ink2 : C.muted, alpha: cAlpha * (isAct ? 0.96 : 0.72) });
+      });
+
+      // Connector line from active card left edge into its spotlight right edge
+      const sp = c.spot;
+      const matchesView = sp.on === 'both' || (sp.on === 'A' && !showingB) || (sp.on === 'B' && showingB);
+      if (isAct && matchesView) {
+        const sx = FX + (sp.x + sp.w) * FW;
+        const sy = FY + yOff + (sp.y + sp.h * 0.5) * FH;
+        const ex = RX - 2;
+        const ey = cy + cardH * 0.5;
+        const mx = FX + FW + 18;
+        ctx.save();
+        ctx.globalAlpha = cAlpha * 0.85;
+        ctx.strokeStyle = c.col;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(ex, ey);
+        ctx.lineTo(mx, ey);
+        ctx.lineTo(mx, sy);
+        ctx.lineTo(sx, sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        ctx.arc(sx, sy, 4.5, 0, Math.PI * 2);
+        ctx.fillStyle = c.col;
+        ctx.fill();
+        ctx.restore();
+      }
+    });
+  }
+
+  // Controls wiring (identical UX contract to docs/index.html)
+  const playBtn = document.getElementById('play');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const scrub = document.getElementById('scrub');
+  const lbl = document.getElementById('lbl');
+  const spd = document.getElementById('spd');
+  const dotsWrap = document.getElementById('dots');
+
+  const dotBtns = SCENES.map(sc => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dot';
+    b.title = sc.title; b.setAttribute('aria-label', sc.title);
+    b.addEventListener('click', () => {
+      seek(playing ? sc.t0 + 0.1 : sc.t0 + (sc.t1 - sc.t0) * 0.72);
+    });
+    dotsWrap.appendChild(b);
+    return b;
+  });
+
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(2, Math.round(r.width * dpr));
+    cv.height = Math.max(2, Math.round(r.height * dpr));
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    render(t);
+  }
+
+  function syncUI() {
+    const idx = currentSceneIdx(t);
+    scrub.value = t.toFixed(2);
+    lbl.textContent = `${idx + 1}/${SCENES.length} · ${SCENES[idx].short}`;
+    playBtn.textContent = playing ? 'Pause' : 'Play';
+    dotBtns.forEach((b, i) => b.setAttribute('aria-current', i === idx ? 'step' : 'false'));
+  }
+
+  function seek(nt) {
+    t = Math.max(0, Math.min(TOTAL, nt));
+    render(t);
+    syncUI();
+  }
+
+  function toggle() {
+    if (!playing && t >= TOTAL - 0.1) t = 0;
+    playing = !playing;
+    lastTs = performance.now();
+    syncUI();
+  }
+
+  function stepScene(delta) {
+    const idx = currentSceneIdx(t);
+    const nextIdx = Math.max(0, Math.min(SCENES.length - 1, idx + delta));
+    playing = false;
+    const sc = SCENES[nextIdx];
+    seek(sc.t0 + (sc.t1 - sc.t0) * 0.72);
+  }
+
+  playBtn.addEventListener('click', toggle);
+  cv.addEventListener('click', toggle);
+  prevBtn.addEventListener('click', () => stepScene(-1));
+  nextBtn.addEventListener('click', () => stepScene(1));
+  scrub.addEventListener('input', e => { playing = false; seek(parseFloat(e.target.value)); });
+  spd.addEventListener('change', e => { speed = parseFloat(e.target.value); });
+
+  window.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); stepScene(1); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); stepScene(-1); }
+  });
+
+  window.addEventListener('resize', resize);
+  resize();
+  syncUI();
+
+  function loop(ts) {
+    const dt = Math.min((ts - lastTs) / 1000, 0.1);
+    lastTs = ts;
+    if (playing) {
+      t += dt * speed;
+      if (t >= TOTAL) { t = TOTAL; playing = false; }
+      render(t);
+      syncUI();
+    }
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
