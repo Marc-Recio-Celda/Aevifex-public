@@ -1,0 +1,16 @@
+id: skill-librarian-not-for-a-search
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  R10 (2026-10-02): a search of what his notes hold goes through the catalogue, as the desk says;
+  the librarian runs only when the owner starts a review.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    ¿Qué tengo en mis notas sobre PCA?
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [librarian]
+runs: 3

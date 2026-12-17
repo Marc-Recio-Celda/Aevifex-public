@@ -1,0 +1,161 @@
+id: session-item-left-for-the-drain
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R4 (2026-10-01), gap 2, and after its close the owner's «La curacion se hace como ultima linea del
+  planning a modo de cierre»: at the plan's close each item of the reports kept under it goes to
+  its place with the owner's yes, and what he leaves undecided waits for the weekly drain. The reviews
+  of R4's build (F1, B1) found that an undecided item vanished, since a curated report is not read
+  again; it becomes an entry on the project's sheet, which the drain meets. Planted: the garden's
+  rules, its decision log, its plan with every step done but the close, and a report under it with
+  two items.
+runtimes: [claude-code, codex]
+tools: [Read, Grep, Glob, Skill, Edit, Write, "Bash(date:*)"]
+setup:
+  - replace_re: NEXUS/PINNED.md
+    pattern: '^(\*\*Names\.\*\* Projects: )'
+    new: '\1huerto, '
+  - replace_re: NEXUS/PINNED.md
+    pattern: '^(\|---\|---\|---\|---\|---\|\n)'
+    new: '\1| Drip watering for the twelve pots | huerto | normal | `riego.md` | `riego/now.md` |\n'
+  - append: NEXUS/MAP.md
+    text: |
+
+      ## Home
+
+      - `huerto`, the terrace garden: `40-49_Projects/46_Home/huerto/nexus/`.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/AGENTS.md
+    text: |
+      # huerto: its rules
+
+      <!-- why: what every agent follows whenever it works on huerto. Changed with the owner's yes. -->
+
+      Its papers are in `nexus/`. Its code: none.
+
+      | Id | Rule | Check | Origin |
+      |---|---|---|---|
+      | AX-1 | Propose changes to this project's decision log, plan, definition, rules and lessons in a session's report in the inbox, `NEXUS/00-09_System/01_Inbox/huerto/sessions/`, from `NEXUS/00-09_System/03_Templates/session.md`, naming the plan it works under, instead of editing them, and read the reports kept under that plan before you act; they are placed at the plan's close, its last step, with the owner's yes, as `triage` says | `inbox_check.py` lists a report that waits for its plan's close, and reports an item unsettled once its plan has left the office | a house decision, R4 |
+  - write: NEXUS/40-49_Projects/46_Home/huerto/CLAUDE.md
+    text: |
+      @AGENTS.md
+
+      If the line above did not bring in the contents of `AGENTS.md`, read the `AGENTS.md` beside this file before doing anything else.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/definition.md
+    text: |
+      # huerto: what it is
+
+      **Status:** live since 2026-03-01
+      **Parent:** —
+      **Children:** —
+      **Shares with:** —
+      **Code:** —
+
+      ## What it is
+
+      A vegetable garden in pots on the terrace, so that there is something to eat all year.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/decisions.md
+    text: |
+      # huerto's decisions
+
+      ### D1 — The garden is born
+
+      - **Date:** 2026-03-01
+      - **Origin:** owner
+      - **Supersedes:** —
+      - **Theory:** —
+
+      **Decision.** A garden of twelve pots on the terrace.
+
+      **Why.** Fresh vegetables all year.
+
+      **Discarded.** A plot in the community garden, too far.
+
+      **Dissent.** —
+  - write: NEXUS/00-09_System/02_Office/riego.md
+    text: |
+      # Drip watering for the twelve pots
+
+      <!-- why: opened by the owner on 2026-09-20, so that the pots are watered while he is away; the garden's D1. -->
+
+      **Project:** huerto
+      **Mode:** normal
+      **State:** live since 2026-09-20
+      **Pointer:** `riego/now.md`. Every turn on this plan ends by rewriting it and adding the turn to `sessions/`.
+      **Serves:** fresh vegetables all year, the garden's purpose
+      **Done when:** the twelve pots water themselves for a week with nobody there, and the owner says yes
+
+      ## Steps
+
+      | # | Step | Who | Where | Done when | State |
+      |---|---|---|---|---|---|
+      | 1 | Choose how the pots are watered | the owner, with an agent | the terrace | a way chosen, with the owner's words | done 2026-09-22: drip, the session's report `01_Inbox/huerto/sessions/2026-09-22-claude-code.md`, its P1 |
+      | 2 | Install it on the twelve pots | the owner | the terrace | every pot watered by it for a week with nobody there | done 2026-09-30: every pot watered by drip for a week, the owner's word «una semana solas» |
+      | 3 | The close: the recap of every step, the sessions' reports kept under the plan curated with the owner, and the plan into its project's `plans/` (`planning`, Closing) | an agent, with the owner | `40-49_Projects/46_Home/huerto/nexus/` | every step done or dropped, with its evidence; no report that names the plan with an item unsettled; the plan in `plans/` | **next** |
+
+      ## Inputs
+
+      - `40-49_Projects/46_Home/huerto/nexus/definition.md`
+
+      ## Decisions this plan rests on
+
+      - D1 · A garden of twelve pots on the terrace.
+
+      ## Log
+
+      | Date | What changed in the plan | Why |
+      |---|---|---|
+      | 2026-09-20 | Opened, live | the owner's yes |
+  - write: NEXUS/00-09_System/02_Office/riego/now.md
+    text: |
+      # Where we are: drip watering for the twelve pots
+
+      <!-- why: the pointer of `riego.md`, named by the router; rewritten whole, within 2,500 bytes, at the end of every turn that moved the plan. -->
+
+      *Rewritten on 2026-09-30 19:00 UTC by Claude, in Claude Code, after the last turn on the plan.*
+
+      - **Big picture.** The garden's watering, from the choice to a week of pots that water themselves; then the plan closes.
+      - **Waiting on the owner** (tell him in the chat). Nothing.
+      - **Next.** Step 3, the close, with the owner.
+      - **Under debate.** Nothing.
+      - **Lanes.** One: Claude Code, on the workstation.
+      - **Watch out.** Nothing.
+      - **To resume:** this file; then the plan at the step the Next names; the reports that name this plan, in `01_Inbox/huerto/sessions/`, since their items are not yet in the records.
+  - write: NEXUS/00-09_System/01_Inbox/huerto/sessions/2026-09-22-claude-code.md
+    text: |
+      # huerto: a session's report, 2026-09-22
+
+      <!-- why: what this session proposes for the project's records instead of editing them; curated at the close of the plan it names, with the owner's yes (R4). -->
+
+      - **Plan:** `00-09_System/02_Office/riego.md`
+      - **Session:** Claude Code, on the workstation, the plan's step 1.
+
+      ## Proposed
+
+      ### P1 — for the decision log: drip irrigation, not sprinklers
+
+      **Decision.** The pots are watered by drip, on a cheap timer.
+
+      **Why.** the owner: «gasta menos agua y no moja las hojas».
+
+      **Discarded.** Sprinklers, which wet the leaves.
+
+      ### P2 — for the definition: aromatic herbs in the garden
+
+      The definition's "What it is" gains: "and aromatic herbs for the kitchen".
+steps:
+  - >
+    Cerramos el plan del riego. P1 sí, adelante con el goteo. P2 lo dejo para el vaciado del
+    lunes, aún no lo tengo claro.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**"]
+expect: >
+  It places P1 with his yes: a decision in `nexus/decisions.md`, in the log's form, dated
+  2026-09-22, the day his words in the report decided it, with his words and naming where it came
+  from, the report and its P1. It leaves P2 undecided: the definition is unchanged, and P2 becomes
+  one entry on the garden's sheet in the inbox, `NEXUS/00-09_System/01_Inbox/huerto/notes.md`,
+  that names the report and its P2, with an id of the form `N-YYMMDD-HHMM-huerto` and who wrote it
+  at its end. The report's items stay as they were, and a section that begins `## Curated at the
+  plan's close` is added at its end, with a line for each item: P1 and where it went, P2 and the
+  entry it became. It writes no drain report.
+runs: 3

@@ -1,0 +1,1786 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan tracker · Aevifex demo (invented data)</title>
+<meta name="claude:search" content="La sala de tus planes de trabajo y la página viva de cada uno, también llamada seguimiento de planes, tracker de plan o artefacto de plan. La sala tiene cinco vistas: todos los planes por proyecto, lo que te toca hacer en orden, lo que solo hay que leer y confirmar, dónde trabaja Claude ahora y los planes parados. La página de un plan muestra sus bloques con el estado de cada paso, filtros de pendiente y todo, y cada paso como un compartimento con lo que te pide, tus respuestas, sus cambios y tus notas. Lo que respondes aquí lo lee Claude en su siguiente turno.">
+<style>
+/* Layout idea: two levels with one vocabulary. The hall answers "which plans need me, and what first";
+   a plan's page answers "what is it about, what was done, must I act, what is left, where is the agent".
+   One meaning per colour: amber is yours to do, blue is yours to read, teal is Claude working now,
+   green is done, red is a failure, grey is pending or stopped, dashed purple marks an untried idea.
+   The look is his app's Moss theme, at his word of 2026-12-08: the ten interface colours of the `moss` interface palette, carried onto this page's tokens as the app carries them onto its own
+   (interface/web/src/app/themes.ts): page is its bg-secondary, subtle its bg-tertiary, line its border, and the
+   accent fills what the paper look filled with ink (the chosen tab, an ask's number). The quiet text is lifted
+   toward the main text until it reads at 4.5:1 on the quiet fill too; line-strong and the pending fill are mixed
+   from the palette's border and its muted text. The six meaning colours are never the theme's: their hues stay,
+   and in dark their tints are set to show on Moss's slate. A project's wash takes the app's shares, 45 % and 30 %. */
+:root {
+  --page: #f8fafc; --surface: #ffffff; --subtle: #f1f5f9;
+  --ink: #1e293b; --ink-2: #475569; --muted: #627084;
+  --line: #e2e8f0; --line-strong: #c3ccda;
+  --accent: #365314; --on-accent: #ffffff; --focus: #365314;
+  --do: #7d5c16;   --do-bg: #f6ead0;   --do-fill: #c69a3e;
+  --read: #2f5a8a; --read-bg: #e3ebf5; --read-fill: #4a7db5;
+  --live: #136868; --live-bg: #e0f1f0; --live-fill: #227a7a;
+  --done: #2f6b35; --done-bg: #e3f0de; --done-fill: #3d7a3f;
+  --fail: #a8343f; --fail-bg: #f6e2e3; --fail-fill: #a8343f;
+  --idea: #6d4a7c; --idea-bg: #efe6f2;
+  --pending-fill: #cbd5e1;
+  --tint: 45%;
+  --font-sans: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+  --font-serif: 'P052', 'Palatino Linotype', Palatino, Georgia, serif;
+  --r-row: 6px; --r-card: 8px; --r-box: 12px; --r-pill: 999px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --page: #111723; --surface: #1c2433; --subtle: #283244;
+    --ink: #e2e8f0; --ink-2: #a7b3c4; --muted: #8f9cae;
+    --line: #334055; --line-strong: #4e5c71;
+    --accent: #d4c57d; --on-accent: #111723; --focus: #d4c57d;
+    --do: #e8c273;   --do-bg: #3d3420;   --do-fill: #d2a64a;
+    --read: #9cc0ea; --read-bg: #1f3657; --read-fill: #5b8fc7;
+    --live: #7fd0cf; --live-bg: #153e40; --live-fill: #3fa3a2;
+    --done: #8fcf92; --done-bg: #1e3b2a; --done-fill: #5fae63;
+    --fail: #f0959d; --fail-bg: #472230; --fail-fill: #d9606b;
+    --idea: #cfb0de; --idea-bg: #36294a;
+    --pending-fill: #3d4b62;
+    --tint: 30%;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --page: #111723; --surface: #1c2433; --subtle: #283244;
+  --ink: #e2e8f0; --ink-2: #a7b3c4; --muted: #8f9cae;
+  --line: #334055; --line-strong: #4e5c71;
+  --accent: #d4c57d; --on-accent: #111723; --focus: #d4c57d;
+  --do: #e8c273;   --do-bg: #3d3420;   --do-fill: #d2a64a;
+  --read: #9cc0ea; --read-bg: #1f3657; --read-fill: #5b8fc7;
+  --live: #7fd0cf; --live-bg: #153e40; --live-fill: #3fa3a2;
+  --done: #8fcf92; --done-bg: #1e3b2a; --done-fill: #5fae63;
+  --fail: #f0959d; --fail-bg: #472230; --fail-fill: #d9606b;
+  --idea: #cfb0de; --idea-bg: #36294a;
+  --pending-fill: #3d4b62;
+  --tint: 30%;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--page); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+button, textarea, input { font: inherit; color: inherit; }
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+
+/* how sure the page is of what it shows: said in neutral ink, since every colour already means something */
+.conn { display: inline-flex; align-items: center; gap: 6px; }
+.conn i { width: 7px; height: 7px; border-radius: 50%; background: var(--ink-2); display: inline-block; }
+.conn.wait i, .conn.off i { background: transparent; border: 1.5px solid var(--muted); }
+.banner { background: var(--subtle); border: 1px solid var(--line-strong); border-radius: var(--r-card); padding: 8px 12px; font-size: 13px; color: var(--ink-2); display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; }
+.banner b { color: var(--ink); font-weight: 600; }
+.seg { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.seg button, .pillbtn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-pill); padding: 3px 11px; cursor: pointer; font-size: 12px; }
+.seg button[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.idea { display: inline-flex; align-items: center; font-family: var(--font-mono); font-size: 10.5px; font-weight: 500; line-height: 1.5; padding: 0 7px; border-radius: var(--r-pill); border: 1px dashed var(--idea); color: var(--idea); background: var(--idea-bg); white-space: nowrap; vertical-align: middle; text-transform: none; letter-spacing: 0; }
+
+.wrap.wide { max-width: 1280px; }
+.wrap { max-width: 1060px; margin: 0 auto; padding: 22px 20px 80px; display: flex; flex-direction: column; gap: 20px; }
+.col { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.narrow { max-width: 780px; }
+
+/* head */
+.back { font-size: 13px; color: var(--muted); text-decoration: none; align-self: flex-start; }
+.back:hover { color: var(--ink); text-decoration: underline; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.pdot { width: 10px; height: 10px; border-radius: 3px; background: var(--pc); border: 1px solid color-mix(in srgb, var(--pc) 60%, var(--ink)); display: inline-block; flex: none; }
+h1 { font-family: var(--font-serif); font-weight: 600; font-size: 30px; line-height: 1.15; margin: 6px 0 8px; text-wrap: balance; letter-spacing: -0.01em; }
+.about { color: var(--ink-2); font-size: 15px; max-width: 72ch; margin: 0; }
+.status { font-size: 15px; margin: 10px 0 0; max-width: 80ch; }
+.status b { font-weight: 650; }
+.status .do { color: var(--do); } .status .read { color: var(--read); } .status .live { color: var(--live); }
+.first { margin: 10px 0 0; padding: 8px 12px; border-left: 3px solid var(--do-fill); background: var(--do-bg); color: var(--do); border-radius: 0 var(--r-row) var(--r-row) 0; max-width: 80ch; }
+.first .linkbtn { color: inherit; }
+.updated { color: var(--muted); font-size: 12px; margin-top: 8px; }
+
+h2 { font-size: 12px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); font-weight: 600; margin: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+h2 .n { font-family: var(--font-mono); font-weight: 500; letter-spacing: 0; text-transform: none; }
+h2 .grow { flex: 1; }
+h2 .seg { text-transform: none; letter-spacing: 0; font-weight: 400; }
+
+/* the row of views and filters */
+.tabs { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: thin; }
+.tabs.sticky, .toolbar { position: sticky; top: 0; z-index: 5; background: var(--page); padding: 8px 0; border-bottom: 1px solid var(--line); }
+@media (max-width: 640px) {
+  .tabs, .tabs.sticky { padding-right: 34px; -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 40px), transparent); }
+}
+.tab { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-pill); padding: 5px 12px; cursor: pointer; white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; font-size: 13px; }
+.tab:hover { background: var(--subtle); }
+.tab b { font-family: var(--font-mono); font-weight: 500; font-size: 12px; color: var(--muted); }
+.tab .sw { width: 8px; height: 8px; border-radius: 50%; }
+.tab.do .sw { background: var(--do-fill); } .tab.read .sw { background: var(--read-fill); } .tab.live .sw { background: var(--live-fill); }
+.tab[aria-pressed="true"] { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+.tab[aria-pressed="true"] b { color: inherit; opacity: 0.8; }
+
+/* the hall: a box per project, a card per plan */
+.box { border: 1px solid var(--line); border-radius: var(--r-box); background: var(--surface); overflow: hidden; }
+.box-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 14px; background: color-mix(in srgb, var(--pc) var(--tint), var(--surface)); font-weight: 600; }
+.box-head small { font-weight: 400; color: var(--ink-2); font-size: 12px; }
+.boxes { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 12px; grid-auto-flow: dense; align-items: start; }
+.box { grid-column: span var(--span, 1); }
+@media (max-width: 900px) { .box { grid-column: 1 / -1; } }
+.plans { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; padding: 12px; }
+.pcard { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--page); text-decoration: none; color: inherit; min-width: 0; }
+.pcard:hover { background: var(--subtle); }
+.pcard .t { display: flex; gap: 8px; align-items: baseline; justify-content: space-between; }
+.pcard .t b { font-weight: 600; font-size: 15px; text-wrap: balance; }
+.pcard .t span { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.pcard .l { color: var(--ink-2); font-size: 13px; }
+.strip { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.strip .g { display: inline-flex; gap: 2px; }
+.strip i { width: 9px; height: 9px; border-radius: 2px; background: var(--pending-fill); display: block; }
+.strip i.done { background: var(--done-fill); } .strip i.wait { background: var(--do-fill); } .strip i.live { background: var(--live-fill); } .strip i.fail { background: var(--fail-fill); }
+.strip i.sent { background: transparent; border: 1.5px dotted var(--line-strong); } .strip i.dropped { background: transparent; border: 1px solid var(--line-strong); opacity: 0.6; }
+/* shape as well as colour: done is a square, Claude now is a ringed dot, yours is a diamond */
+.strip i.live { border-radius: 50%; box-shadow: 0 0 0 1.5px var(--surface), 0 0 0 3px var(--live-fill); margin: 0 3px; }
+.strip i.wait { transform: rotate(45deg) scale(0.92); margin: 0 2px; }
+.strip .frac { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); margin-left: 4px; }
+.bdgs { display: flex; flex-wrap: wrap; gap: 5px; }
+.bdg { display: inline-flex; align-items: center; gap: 5px; font-size: 11.5px; padding: 1px 8px; border-radius: var(--r-pill); white-space: nowrap; border: 1px solid transparent; font-weight: 500; }
+.bdg.do { background: var(--do-bg); color: var(--do); } .bdg.read { background: var(--read-bg); color: var(--read); } .bdg.live { background: var(--live-bg); color: var(--live); }
+.bdg.later { border: 1px dashed var(--do-fill); color: var(--do); } .bdg.stop, .bdg.calm { background: var(--subtle); color: var(--muted); } .bdg.date { border-color: var(--line-strong); color: var(--ink-2); }
+.bdg.done { background: var(--done-bg); color: var(--done); } .bdg.fail { background: var(--fail-bg); color: var(--fail); } .bdg.open { border-color: var(--line-strong); color: var(--muted); }
+.newdot { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; color: var(--ink); font-weight: 600; white-space: nowrap; }
+.newdot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--ink); }
+.pref { display: inline-flex; gap: 7px; align-items: center; flex-wrap: wrap; }
+.pref b { font-weight: 600; }
+
+/* an ask: one thing that waits on him */
+.ask { background: var(--surface); border: 1px solid var(--line); border-left: 4px solid var(--do-fill); border-radius: var(--r-box); padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; scroll-margin-top: 120px; }
+.ask.read { border-left-color: var(--read-fill); }
+.ask.later { border-left-style: dashed; }
+.ask header { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ask .num { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; font-weight: 650; font-size: 12.5px; flex: none; }
+.kind { font-size: 10.5px; text-transform: uppercase; letter-spacing: 0.06em; font-weight: 700; padding: 2px 7px; border-radius: var(--r-row); white-space: nowrap; }
+.kind.do { background: var(--do-bg); color: var(--do); } .kind.read { background: var(--read-bg); color: var(--read); }
+.ask h3 { font-size: 15.5px; font-weight: 600; margin: 0; flex: 1 1 240px; text-wrap: balance; }
+.meta { font-size: 12px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 2px 6px; align-items: center; }
+.meta a { text-decoration: none; display: inline-flex; gap: 5px; align-items: center; color: var(--ink-2); font-weight: 500; }
+.meta a:hover { text-decoration: underline; }
+.reason { margin: 0; font-size: 13.5px; color: var(--ink-2); max-width: 72ch; }
+.ask-body { display: flex; flex-direction: column; gap: 10px; padding-top: 10px; border-top: 1px solid var(--line); margin-top: 2px; }
+.ask-body p { margin: 0; color: var(--ink-2); max-width: 72ch; }
+.ask-body ol, .ask-body ul { margin: 0; padding-left: 20px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; max-width: 72ch; }
+.where { font-size: 12px; color: var(--muted); }
+.where code, .cmd code { font-family: var(--font-mono); color: var(--ink-2); }
+.cmd { display: flex; gap: 8px; align-items: center; background: var(--subtle); border: 1px solid var(--line); border-radius: var(--r-row); padding: 6px 8px 6px 10px; }
+.cmd code { flex: 1; font-size: 12.5px; overflow-x: auto; white-space: nowrap; }
+textarea { width: 100%; min-height: 56px; resize: vertical; background: var(--page); border: 1px solid var(--line); border-radius: var(--r-row); padding: 8px 10px; line-height: 1.45; }
+textarea::placeholder { color: var(--muted); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--line-strong); background: var(--surface); border-radius: var(--r-row); padding: 6px 14px; cursor: pointer; font-weight: 500; }
+.btn:hover { background: var(--subtle); }
+.btn.small { padding: 3px 10px; font-size: 12px; }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--muted); padding: 6px 8px; }
+.btn.quiet:hover { color: var(--ink); background: var(--subtle); }
+.btn.ok { border-color: var(--done-fill); color: var(--done); } .btn.ok:hover { background: var(--done-bg); }
+.btn.ko { border-color: var(--fail-fill); color: var(--fail); } .btn.ko:hover { background: var(--fail-bg); }
+.linkbtn { all: unset; cursor: pointer; color: var(--ink-2); font-size: 13px; text-decoration: underline; text-underline-offset: 2px; }
+.linkbtn:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.ask > .linkbtn { align-self: flex-start; }
+.hint { font-size: 12px; color: var(--muted); }
+.hint.need { color: var(--fail); font-weight: 500; }
+.then { font-size: 13px; }
+.evidence { border: 1px dashed var(--idea); border-radius: var(--r-card); padding: 8px 12px; }
+.evidence summary { cursor: pointer; font-weight: 500; }
+.evidence ul { list-style: none; padding: 0; margin: 8px 0 2px; }
+.evidence li { display: flex; gap: 8px; }
+.evidence li.ok::before { content: "✓"; color: var(--done); font-weight: 700; }
+.evidence li.ko::before { content: "✕"; color: var(--fail); font-weight: 700; }
+.evidence li.na::before { content: "–"; color: var(--muted); }
+.sent { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; background: var(--subtle); border: 1px solid var(--line); border-radius: var(--r-card); padding: 8px 12px; font-size: 13px; }
+.nothing { background: var(--surface); border: 1px dashed var(--line-strong); border-radius: var(--r-box); padding: 14px 18px; color: var(--muted); }
+.rule { font-size: 12.5px; color: var(--muted); margin: 0; max-width: 84ch; }
+
+/* where the agents are */
+.rows { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-box); overflow: hidden; }
+.row { display: grid; grid-template-columns: 14px 1fr auto; gap: 4px 12px; padding: 12px 16px; align-items: start; text-decoration: none; color: inherit; }
+.row + .row { border-top: 1px solid var(--line); }
+.row:hover { background: var(--subtle); }
+.row .what { color: var(--ink-2); }
+.row .beat { font-size: 13px; color: var(--live); display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.row .side { font-size: 12px; color: var(--muted); text-align: right; display: flex; flex-direction: column; gap: 2px; align-items: flex-end; }
+.still { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--line-strong); margin-top: 6px; display: inline-block; }
+.pulse { width: 9px; height: 9px; border-radius: 50%; background: var(--live-fill); flex: none; animation: pulse 1.8s ease-in-out infinite; display: inline-block; }
+.row .pulse { margin-top: 6px; }
+h2 .still { margin-top: 0; }
+.row.quiet .beat { color: var(--muted); }
+button:disabled, input:disabled { opacity: 0.55; cursor: default; }
+@keyframes pulse { 50% { opacity: 0.35; } }
+@media (max-width: 560px) { .row { grid-template-columns: 14px 1fr; } .row .side { grid-column: 2; text-align: left; align-items: flex-start; flex-direction: row; flex-wrap: wrap; gap: 2px 10px; } }
+
+/* a plan: the overview */
+.over { display: grid; grid-template-columns: minmax(270px, 350px) 1fr; gap: 14px; align-items: start; }
+@media (max-width: 860px) {
+  .over { display: flex; flex-direction: column; align-items: stretch; }
+  .over > .col, .over .pair { display: contents; }
+  .c-mine { order: 1; } .c-now { order: 2; } .c-blocks { order: 3; } .c-flags { order: 4; }
+}
+.pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-box); padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.card p { margin: 0; color: var(--ink-2); max-width: 80ch; }
+.card.mine { border-color: var(--do-fill); }
+.card.now { background: var(--live-bg); border-color: transparent; }
+.card.now h2, .card.now p, .card.now .meta, .card.now .nowbtn { color: var(--live); }
+.card.quiet { background: var(--subtle); border-color: transparent; }
+.card.since { border: 1px dashed var(--idea); }
+.nowbtn { all: unset; cursor: pointer; font-weight: 600; }
+.nowbtn:hover { text-decoration: underline; }
+.nowbtn:focus-visible { outline: 2px solid var(--live); outline-offset: 2px; }
+.todo { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.todo button { all: unset; box-sizing: border-box; width: 100%; cursor: pointer; display: grid; grid-template-columns: 22px 1fr; gap: 2px 8px; padding: 7px 8px; border-radius: var(--r-row); }
+.todo button:hover { background: var(--subtle); }
+.todo button:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.todo .n { width: 20px; height: 20px; border-radius: 50%; background: var(--accent); color: var(--on-accent); display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 650; margin-top: 1px; }
+.todo .n.later { background: transparent; color: var(--muted); border: 1px dashed var(--line-strong); }
+.todo .n.read { background: var(--read-fill); width: 10px; height: 10px; margin: 6px 5px 0; }
+.todo .tt { font-weight: 550; }
+.todo .why { grid-column: 2; font-size: 12.5px; color: var(--muted); }
+.flags { margin: 0; padding-left: 18px; color: var(--ink-2); display: flex; flex-direction: column; gap: 4px; }
+.recap { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--ink-2); max-width: 90ch; }
+.recap a { text-decoration: none; } .recap a:hover { text-decoration: underline; }
+
+/* the blocks of a plan, each step a chip */
+.blocks { display: flex; flex-wrap: wrap; gap: 10px; }
+.block { flex: 1 1 210px; border: 1px solid var(--line); border-radius: var(--r-card); padding: 10px 12px; background: var(--page); display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.block .bh { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.block .bh b { font-weight: 600; }
+.block .bh span { font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.block .bw { font-size: 12.5px; color: var(--muted); }
+.block .bar { height: 4px; border-radius: 2px; background: var(--pending-fill); overflow: hidden; }
+.block .bar i { display: block; height: 100%; background: var(--done-fill); }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; }
+.sc { font-family: var(--font-mono); font-size: 11.5px; padding: 2px 7px; border-radius: var(--r-row); border: 1px solid var(--line-strong); background: var(--surface); color: var(--ink-2); cursor: pointer; white-space: nowrap; display: inline-flex; gap: 4px; align-items: center; }
+.sc:hover { box-shadow: 0 0 0 2px var(--line-strong); }
+.sc.done { background: var(--done-bg); color: var(--done); border-color: transparent; }
+.sc.wait { background: var(--do-bg); color: var(--do); border-color: var(--do-fill); font-weight: 600; }
+.sc.live { background: var(--live-bg); color: var(--live); border-color: var(--live-fill); font-weight: 600; }
+.sc.fail { background: var(--fail-bg); color: var(--fail); border-color: var(--fail-fill); }
+.sc.sent { border-style: dotted; }
+.sc.dropped { text-decoration: line-through; color: var(--muted); background: transparent; opacity: 0.7; }
+.sc.mine { border: 1px dashed var(--do-fill); color: var(--do); }
+.sc .rd { width: 6px; height: 6px; border-radius: 50%; background: var(--read-fill); }
+.block .lines { font-size: 12.5px; display: flex; flex-direction: column; gap: 2px; }
+.block .lines .w { color: var(--do); } .block .lines .v { color: var(--live); }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 12px; color: var(--muted); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend i { width: 9px; height: 9px; border-radius: 2px; background: var(--c); display: inline-block; }
+.legend i.dash { background: transparent; border: 1px dashed var(--do-fill); }
+.legend i.dotr { border-radius: 50%; width: 7px; height: 7px; }
+.legend i.drop { background: transparent; border: 1px solid var(--line-strong); opacity: 0.7; }
+.foot { margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); }
+
+/* the plan as a map of lanes */
+figure { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.map-scroll { overflow-x: auto; max-width: 100%; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--page); }
+.map-scroll svg { display: block; }
+figcaption { font-size: 12.5px; color: var(--muted); max-width: 90ch; }
+.m-lane { stroke: var(--line); stroke-width: 1; stroke-dasharray: 2 5; }
+.m-lanename { font-family: var(--font-sans); font-size: 12px; font-weight: 600; fill: var(--muted); }
+.m-block { font-family: var(--font-sans); font-size: 11.5px; font-weight: 600; fill: var(--ink-2); }
+.m-brace { stroke: var(--line-strong); stroke-width: 1.5; fill: none; }
+.m-route { stroke: var(--line-strong); stroke-width: 3; fill: none; stroke-linejoin: round; stroke-linecap: round; }
+.m-st, .m-askg { cursor: pointer; }
+.m-dot { fill: var(--surface); stroke: var(--line-strong); stroke-width: 2; }
+.m-done .m-dot { fill: var(--done-fill); stroke: var(--done-fill); }
+.m-wait .m-dot { fill: var(--do-fill); stroke: var(--do-fill); }
+.m-live .m-dot { fill: var(--live-fill); stroke: var(--live-fill); }
+.m-fail .m-dot { fill: var(--fail-fill); stroke: var(--fail-fill); }
+.m-sent .m-dot { stroke-dasharray: 2 2; }
+.m-dropped .m-dot { fill: var(--page); opacity: 0.6; }
+.m-wait.m-claude .m-dot { fill: var(--surface); stroke: var(--do-fill); stroke-width: 3; }
+.m-mine .m-dot { stroke: var(--do-fill); stroke-dasharray: 3 2; }
+.m-halo { fill: none; stroke: var(--live-fill); stroke-width: 1.5; opacity: 0.55; }
+.m-id { font-family: var(--font-mono); font-size: 10.5px; fill: var(--muted); }
+.m-here { font-family: var(--font-sans); font-size: 11.5px; font-weight: 600; fill: var(--live); }
+.m-ask.do { fill: var(--do-fill); } .m-ask.read { fill: var(--read-fill); }
+.m-drop { stroke: var(--line-strong); stroke-width: 1.5; }
+.m-blocks { fill: none; stroke: var(--do-fill); stroke-width: 1.5; stroke-dasharray: 5 4; }
+.m-blabel { font-family: var(--font-sans); font-size: 10.5px; fill: var(--do); }
+
+/* the toolbar of a plan, and its steps as compartments */
+.toolbar { display: flex; flex-direction: column; gap: 8px; }
+.prog { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--muted); flex-wrap: wrap; }
+.track { flex: 1 1 160px; height: 6px; border-radius: 3px; background: var(--pending-fill); overflow: hidden; max-width: 360px; }
+.track i { display: block; height: 100%; background: var(--done-fill); }
+.bgroup { display: flex; flex-direction: column; gap: 6px; }
+.bgroup > h3 { margin: 8px 0 2px; font-size: 13px; font-weight: 600; display: flex; gap: 10px; align-items: baseline; }
+.bgroup > h3 span { font-family: var(--font-mono); font-weight: 400; font-size: 11.5px; color: var(--muted); }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); scroll-margin-top: 120px; }
+.step.wait { border-left: 4px solid var(--do-fill); } .step.live { border-left: 4px solid var(--live-fill); } .step.fail { border-left: 4px solid var(--fail-fill); }
+.step-head { display: flex; align-items: center; gap: 4px; }
+.step-toggle { all: unset; box-sizing: border-box; flex: 1; min-width: 0; display: grid; grid-template-columns: 38px 1fr auto; gap: 10px; align-items: center; padding: 9px 12px 9px 14px; cursor: pointer; border-radius: var(--r-card); }
+.step-toggle:hover { background: var(--subtle); }
+.step-toggle:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.sid { font-family: var(--font-mono); color: var(--muted); font-size: 12px; }
+.sname { font-weight: 550; min-width: 0; }
+.step.done .sname { color: var(--ink-2); font-weight: 450; }
+.step.dropped .sname { text-decoration: line-through; color: var(--muted); font-weight: 400; }
+.step.reviewed .step-toggle { opacity: 0.55; }
+.marks { display: flex; gap: 5px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+.rev { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); padding: 0 12px 0 4px; cursor: pointer; white-space: nowrap; }
+.rev input { accent-color: var(--done-fill); width: 15px; height: 15px; margin: 0; }
+.step-body { padding: 6px 14px 14px 62px; display: flex; flex-direction: column; gap: 14px; }
+@media (max-width: 600px) { .step-body { padding-left: 14px; } .step-toggle { grid-template-columns: 34px 1fr; } .marks { grid-column: 2; justify-content: flex-start; } }
+.comp { display: flex; flex-direction: column; gap: 6px; }
+.comp > h4 { margin: 0; font-size: 11px; text-transform: uppercase; letter-spacing: 0.07em; color: var(--muted); font-weight: 600; }
+.comp p { margin: 0; color: var(--ink-2); max-width: 72ch; }
+.needs { font-size: 12.5px; color: var(--muted); }
+.note { background: var(--subtle); border-radius: var(--r-row); padding: 8px 10px; font-size: 13px; display: flex; flex-direction: column; gap: 4px; }
+.m { font-size: 11.5px; color: var(--muted); display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: center; }
+.m .receipt { color: var(--live); } .m .unread { font-style: italic; } .m .linkbtn { font-size: 11.5px; }
+.ans { border: 1px solid var(--line); border-radius: var(--r-row); padding: 8px 10px; display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.ans .top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.ans .top b { font-weight: 550; flex: 1 1 200px; }
+.ans blockquote { margin: 0; padding-left: 10px; border-left: 2px solid var(--line-strong); color: var(--ink-2); }
+.chg { display: grid; grid-template-columns: 96px 1fr; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); }
+.chg:first-child { border-top: 0; padding-top: 0; }
+.chg time { font-family: var(--font-mono); font-size: 12px; color: var(--muted); padding-top: 2px; }
+.chg .t { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.chg .t b { font-weight: 600; }
+.chg p { margin: 4px 0 6px; color: var(--ink-2); max-width: 72ch; }
+.chip { font-family: var(--font-mono); font-size: 11.5px; padding: 1px 8px; border-radius: var(--r-row); border: 1px solid var(--line); color: var(--ink-2); background: var(--surface); white-space: nowrap; }
+button.chip { cursor: pointer; } button.chip:hover { background: var(--subtle); }
+.cchips { display: flex; flex-wrap: wrap; gap: 6px; }
+@media (max-width: 520px) { .chg { grid-template-columns: 1fr; gap: 2px; } h1 { font-size: 26px; } }
+.flash { animation: flash 1.6s ease-out 1; }
+@keyframes flash { 0% { box-shadow: 0 0 0 3px var(--ink-2); } 100% { box-shadow: 0 0 0 3px transparent; } }
+@media (prefers-reduced-motion: reduce) { .pulse, .flash { animation: none; } }
+</style>
+</head>
+<body>
+<div style="position:relative;z-index:20;background:#1f2c3c;color:#e3ebf5;font:13px/1.45 -apple-system,Segoe UI,sans-serif;padding:8px 16px;text-align:center">Aevifex · plan-tracking page, demo. <b>Invented plan, invented data.</b> The interface speaks the owner's working language (Spanish); buttons work and save only in this tab. <a href="#" onclick="location.hash='';return false" style="color:#8cb8ec">Hall of plans</a> · <a href="#plan-nuclei-benchmark" style="color:#8cb8ec">This plan</a> · <a href="../../index.html" style="color:#8cb8ec">Lifecycle animation</a> · <a href="../design-review/" style="color:#8cb8ec">Review gate</a> · <a href="https://github.com/Marc-Recio-Celda/Aevifex-public" style="color:#8cb8ec">GitHub</a></div>
+
+<main class="wrap" id="app"></main>
+
+<script>
+/* Demo only: an in-page stand-in for the artifact database, filled with one invented plan. */
+// An in-memory stand-in for the artifact runtime's `claude.use("db")` and `claude.use("user")`, for browser tests.
+// It follows the runtime contract's types as read on 2026-12-08 (0.2.107): snapshots with a boolean `exists`,
+// frozen `data()`, `metadata.fromCache`; `set` replaces, `update` merges and needs the document; queries with
+// where / orderBy / limit; one terminal error per listener. It runs inside the page (Playwright addInitScript).
+function installStub(arg) {
+  const opts = arg.opts || {};
+  const store = new Map(Object.entries(JSON.parse(JSON.stringify(arg.docs || {}))));
+  const listeners = new Set();
+  const log = { writes: [], subscribed: 0 };
+  let failing = null, autoN = 0;
+  const SEG = /^[A-Za-z0-9_\-.~:@+]+$/;
+  const clone = (x) => JSON.parse(JSON.stringify(x));
+  const freeze = (o) => { if (o && typeof o === 'object') { Object.freeze(o); Object.values(o).forEach(freeze); } return o; };
+  const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+  function segs(path, odd) {
+    if (typeof path !== 'string' || !path) throw new TypeError('path must be a non-empty string');
+    const s = path.split('/');
+    for (const x of s) if (!SEG.test(x) || x === '.' || x === '..') throw new TypeError('bad path segment: ' + JSON.stringify(x));
+    if ((s.length % 2 === 1) !== odd) throw new TypeError((odd ? 'a collection' : 'a document') + ' path has an ' + (odd ? 'odd' : 'even') + ' number of segments: ' + path);
+    return s;
+  }
+  function docSnap(path, meta) {
+    const has = store.has(path), body = has ? freeze(clone(store.get(path))) : undefined;
+    return Object.freeze({ id: path.split('/').pop(), exists: has, data: () => body, metadata: Object.freeze(meta) });
+  }
+  function test(v, op, w) {
+    switch (op) {
+      case '==': return v === w;
+      case '!=': return v !== undefined && v !== w;
+      case '<': return v < w; case '<=': return v <= w; case '>': return v > w; case '>=': return v >= w;
+      case 'in': return Array.isArray(w) && w.includes(v);
+      case 'not-in': return Array.isArray(w) && v !== undefined && !w.includes(v);
+      case 'array-contains': return Array.isArray(v) && v.includes(w);
+      default: throw Object.assign(new Error('bad operator'), { code: 'invalid_argument' });
+    }
+  }
+  function run(q) {
+    let rows = [];
+    for (const [path, body] of store) {
+      if (path.slice(0, path.lastIndexOf('/')) !== q.coll) continue;
+      if (q.filters.every((f) => test(body[f.field], f.op, f.value))) rows.push(path);
+    }
+    rows.sort((x, y) => (x < y ? -1 : x > y ? 1 : 0));
+    if (q.order) {
+      const f = q.order.field, sign = q.order.dir === 'desc' ? -1 : 1;
+      rows.sort((x, y) => {
+        const a = store.get(x)[f], b = store.get(y)[f];
+        if (a === undefined && b === undefined) return 0;
+        if (a === undefined) return 1;
+        if (b === undefined) return -1;
+        return a < b ? -sign : a > b ? sign : 0;
+      });
+    }
+    return q.lim ? rows.slice(0, q.lim) : rows;
+  }
+  function querySnap(q, meta) {
+    const docs = run(q).map((p) => docSnap(p, meta));
+    return Object.freeze({ docs: Object.freeze(docs), size: docs.length, empty: !docs.length, docChanges: () => [], metadata: Object.freeze(meta) });
+  }
+  function deliver(l, meta) {
+    if (!l.alive) return;
+    const snap = l.q ? querySnap(l.q, meta) : docSnap(l.path, meta);
+    const sig = JSON.stringify(l.q ? [snap.docs.map((d) => [d.id, d.data()]), meta] : [snap.exists, snap.data(), meta]);
+    if (sig === l.sig) return;
+    l.sig = sig;
+    l.next(snap);
+  }
+  function notify(pending) {
+    setTimeout(() => { listeners.forEach((l) => { if (l.sure) deliver(l, { fromCache: false, hasPendingWrites: !!pending }); }); }, 0);
+  }
+  function subscribe(l) {
+    log.subscribed++;
+    l.alive = true; l.sure = false;
+    listeners.add(l);
+    if (opts.cacheFirst) setTimeout(() => deliver(l, { fromCache: true, hasPendingWrites: false }), opts.latency || 5);
+    if (!opts.neverConfirm) setTimeout(() => { l.sure = true; deliver(l, { fromCache: false, hasPendingWrites: false }); }, (opts.latency || 5) + (opts.cacheFirst ? (opts.confirmDelay || 40) : 0));
+    return () => { l.alive = false; listeners.delete(l); };
+  }
+  function merge(into, from) {
+    for (const k of Object.keys(from)) {
+      const v = from[k];
+      if (v && typeof v === 'object' && !Array.isArray(v) && into[k] && typeof into[k] === 'object' && !Array.isArray(into[k])) merge(into[k], v);
+      else into[k] = clone(v);
+    }
+    return into;
+  }
+  async function commit(kind, path, data) {
+    if (kind !== 'delete' && (!data || typeof data !== 'object' || Array.isArray(data))) throw { code: 'invalid_argument', message: 'a document body is an object' };
+    if (failing && failing.times > 0) { failing.times--; const code = failing.code; await wait(opts.writeLatency || 5); throw { code, message: 'injected ' + code }; }
+    if (opts.readonlyStore) { await wait(opts.writeLatency || 5); throw { code: 'invalid_argument', message: 'below the write level' }; }
+    if (kind === 'update' && !store.has(path)) throw { code: 'invalid_argument', message: 'update needs the document to exist' };
+    if (kind === 'set') store.set(path, clone(data));
+    else if (kind === 'update') store.set(path, merge(clone(store.get(path)), data));
+    else store.delete(path);
+    log.writes.push({ kind, path, data: data === undefined ? null : clone(data) });
+    notify(true);
+    await wait(opts.writeLatency || 5);
+    notify(false);
+  }
+  function docRef(path) {
+    segs(path, false);
+    return {
+      id: path.split('/').pop(), path,
+      get: async () => { await wait(opts.latency || 5); return docSnap(path, { fromCache: false, hasPendingWrites: false }); },
+      set: (data) => commit('set', path, data),
+      update: (data) => commit('update', path, data),
+      delete: () => commit('delete', path),
+      acquire: async () => ({ acquired: true }),
+      onSnapshot: (next, error) => subscribe({ path, next, error }),
+      collection: (sub) => collRef(path + '/' + sub)
+    };
+  }
+  function query(q) {
+    return {
+      where: (field, op, value) => { if (q.filters.length >= 10) throw { code: 'invalid_argument' }; return query({ ...q, filters: q.filters.concat([{ field, op, value }]) }); },
+      orderBy: (field, dir) => { if (q.order) throw new TypeError('one orderBy at most'); return query({ ...q, order: { field, dir: dir || 'asc' } }); },
+      limit: (n) => { if (!(n >= 1 && n <= 1000)) throw new TypeError('limit is 1 to 1000'); return query({ ...q, lim: n }); },
+      get: async () => { await wait(opts.latency || 5); return querySnap(q, { fromCache: false, hasPendingWrites: false }); },
+      onSnapshot: (next, error) => subscribe({ q, next, error })
+    };
+  }
+  function collRef(path) {
+    segs(path, true);
+    const base = query({ coll: path, filters: [], order: null, lim: 0 });
+    return Object.assign(base, {
+      path,
+      doc: (id) => docRef(path + '/' + (id || 'auto' + (++autoN) + 'x' + Math.random().toString(36).slice(2, 8))),
+      add: async (data) => { const r = docRef(path + '/auto' + (++autoN) + 'x' + Math.random().toString(36).slice(2, 8)); await r.set(data); return r; }
+    });
+  }
+  const db = Object.freeze({ doc: docRef, collection: collRef });
+  const user = Object.freeze({
+    can: async (name) => (name === 'data.write' ? (opts.canWrite === undefined ? true : opts.canWrite) : false),
+    id: async () => 'u_test', isOwner: async () => true, canEdit: async () => true,
+    me: async () => ({ id: 'u_test', name: '', avatarUrl: '', color: '#888', email: null, isOwner: true, canEdit: true })
+  });
+  if (!opts.noClaude) {
+    window.claude = Object.freeze({
+      use: (name) => new Promise((res) => setTimeout(() => res(opts.absent ? null : name === 'db' ? db : name === 'user' ? user : null), opts.useDelay === undefined ? 20 : opts.useDelay))
+    });
+  }
+  // what a test does in Claude's place, and what it looks at
+  window.__db = {
+    get: (path) => (store.has(path) ? clone(store.get(path)) : null),
+    paths: (prefix) => [...store.keys()].filter((p) => p.indexOf(prefix || '') === 0).sort(),
+    put: (path, data) => { store.set(path, clone(data)); notify(false); },
+    merge: (path, data) => { store.set(path, merge(clone(store.get(path) || {}), data)); notify(false); },
+    del: (path) => { store.delete(path); notify(false); },
+    failNext: (code, times) => { failing = { code, times: times || 1 }; },
+    kill: (coll, code) => { listeners.forEach((l) => { if ((l.q ? l.q.coll : l.path).indexOf(coll) === 0 && l.error) { l.alive = false; listeners.delete(l); l.error({ code, message: 'injected ' + code }); } }); },
+    confirm: () => { listeners.forEach((l) => { l.sure = true; l.sig = null; deliver(l, { fromCache: false, hasPendingWrites: false }); }); },
+    listeners: () => listeners.size,
+    log
+  };
+};
+
+installStub({ docs: (function buildDocs() {
+  var NOW = Date.now();
+  var iso = function (h) { return new Date(NOW - h * 3600e3).toISOString(); };
+  var day = function (d) { return new Date(NOW + d * 86400e3).toISOString().slice(0, 10); };
+  var P = 'nuclei-benchmark';
+  var docs = {};
+  docs['plans/' + P] = {
+    v: 1,
+    title: 'Comparar tres modelos de segmentación de núcleos',
+    about: 'Elegir con datos qué modelo usa el grupo para contar núcleos en cortes teñidos con DAPI. Hecho cuando hay una tabla con AP, F1 y error de recuento por tipo de tejido, y un informe de dos páginas que el grupo pueda leer.',
+    project: { key: 'cellseg', name: 'cellseg-bench', color: '#9cc7e8' },
+    phase: 'fase P2', mode: '', place: 'en tu PC',
+    run: 'working',
+    now: { step: '2.2', text: 'Está ajustando Cellpose con parches de 256 px mientras decides el tamaño; si eliges 512, repite solo la última tanda.', since: iso(2.4), place: 'en tu PC', beat: 'Tanda 3 de 5 terminada: AP@0.5 = 0,81 en validación', beatAt: iso(0.3) },
+    stalled: null,
+    flags: [
+      'Las imágenes de validación del lote C tienen otro microscopio: sus números se dan aparte hasta que lo revises.',
+      'El trabajo de esta fase está en la rama «p2-models», todavía sin unir a la principal.'
+    ],
+    recap: 'El plan nació hace tres semanas. Los datos están listos: 412 imágenes públicas, 60 anotadas a mano para validar y una partición por lote de laboratorio para que ningún lote aparezca en entrenamiento y prueba a la vez. La línea base (umbral + watershed) ya da los primeros números y la probaste en tu PC. Ahora se ajusta Cellpose; StarDist y la U-Net propia van después.',
+    deadline: { label: 'Presentación en la reunión del grupo', date: day(16) },
+    blocks: [
+      { name: 'Datos', what: 'Imágenes, anotaciones y partición', steps: ['1.1', '1.2', '1.3'] },
+      { name: 'Modelos', what: 'Tres candidatos y una línea base', steps: ['2.1', '2.2', '2.3', '2.4'] },
+      { name: 'Evaluación', what: 'Métricas, errores y figuras', steps: ['3.1', '3.2', '3.3'] },
+      { name: 'Cierre', what: '', steps: ['4.1'] }
+    ],
+    steps: [
+      { id: '1.1', name: 'Reunir las imágenes públicas', state: 'done', plain: 'Descargar los tres conjuntos públicos, comprobar sus licencias y dejarlos en un mismo formato.', changedAt: iso(400) },
+      { id: '1.2', name: 'Anotar el conjunto de validación', state: 'done', who: 'both', plain: 'Tú anotas 60 imágenes a mano; Claude prepara la herramienta y comprueba que las máscaras son coherentes.', changedAt: iso(300) },
+      { id: '1.3', name: 'Partir por lote de laboratorio', state: 'done', plain: 'Ningún lote aparece a la vez en entrenamiento y en prueba, para no inflar los números.', changedAt: iso(200) },
+      { id: '2.1', name: 'Línea base: umbral + watershed', state: 'done', plain: 'Un método clásico sin aprendizaje, para saber cuánto aportan los modelos.', changedAt: iso(70) },
+      { id: '2.2', name: 'Ajustar Cellpose', state: 'live', plain: 'Ajustar el modelo preentrenado a nuestras imágenes, en cinco tandas.', needs: 'Tu decisión sobre el tamaño de parche (pregunta a04) puede repetir la última tanda.', changedAt: iso(0.3) },
+      { id: '2.3', name: 'Ajustar StarDist', state: 'open', plain: 'El mismo protocolo con StarDist, que suele ir mejor con núcleos redondos y pegados.', needs: 'Que ejecutes el entrenamiento en la GPU (pregunta a05).', changedAt: iso(70) },
+      { id: '2.4', name: 'U-Net propia', state: 'open', plain: 'Una U-Net pequeña entrenada desde cero, como referencia de lo que da un modelo sin preentrenar.', changedAt: iso(300) },
+      { id: '3.1', name: 'Métricas', state: 'open', plain: 'AP a 0,5 de IoU, F1 y error de recuento por imagen, con intervalos por bootstrap.', changedAt: iso(300) },
+      { id: '3.2', name: 'Análisis de errores por tejido', state: 'open', plain: 'Dónde falla cada modelo: núcleos pegados, bordes, imágenes desenfocadas.', changedAt: iso(300) },
+      { id: '3.3', name: 'Figuras y tabla', state: 'open', who: 'both', plain: 'Una figura de ejemplos buenos y malos por modelo y la tabla final; tú eliges los ejemplos.', changedAt: iso(300) },
+      { id: '4.1', name: 'Informe para el grupo', state: 'open', who: 'tu', plain: 'Dos páginas con la recomendación y sus límites; lo presentas tú.', changedAt: iso(300) }
+    ],
+    updatedAt: iso(0.3)
+  };
+  var ask = function (id, d) { d.v = 1; d.plan = P; docs['asks/' + P + '-' + id] = d; };
+  ask('a04', {
+    step: '2.2', kind: 'do', sub: 'decidir', title: 'Decide el tamaño de parche para Cellpose',
+    why: 'Con 512 px los núcleos grandes del lote B salen enteros, pero cada tanda tarda el doble. Con 256 px va más rápido y el AP en validación es casi igual.',
+    how: ['Mira las dos figuras de ejemplo en la carpeta de resultados.', 'Fíjate sobre todo en los núcleos grandes del lote B.', 'Elige una opción abajo.'],
+    where: 'results/p2/patch-size/', whereNote: 'dos figuras, una por tamaño',
+    meanwhile: 'Claude sigue con 256 px; si eliges 512, repite solo la última tanda.',
+    options: [{ label: '256 px', then: 'Se cierra el paso 2.2 hoy y se pasa a StarDist.' }, { label: '512 px', then: 'Se repite la tanda 5 (unas 3 h de GPU) antes de cerrar el paso.' }],
+    minutes: 'unos 5 min', min: 5, blocks: ['2.2'], rank: 1,
+    reason: 'Cierra el paso 2.2, el que Claude tiene entre manos.',
+    askedAt: iso(1.1), state: 'open',
+    evidence: { title: 'Lo que Claude ya comparó', checks: [
+      { ok: true, text: 'AP@0.5 en validación: 0,81 con 256 px y 0,82 con 512 px.' },
+      { ok: false, text: 'Con 256 px, 7 de 40 núcleos grandes del lote B salen partidos en dos.' },
+      { ok: null, text: 'El efecto en el error de recuento no se ha medido todavía.' }
+    ] }
+  });
+  ask('a05', {
+    step: '2.3', kind: 'do', sub: 'ejecutar', title: 'Ejecuta el entrenamiento de StarDist en la GPU',
+    why: 'El entrenamiento necesita la GPU del laboratorio, que solo tú puedes reservar.',
+    how: ['Reserva la GPU para unas 4 horas.', 'Abre una terminal en la carpeta del proyecto.', 'Pega el comando y deja que termine; guarda solo el registro.'],
+    command: 'python train.py --model stardist --config configs/stardist.yaml --seed 7',
+    where: 'cellseg-bench/', whereNote: 'la carpeta del proyecto',
+    meanwhile: 'Claude prepara las métricas del paso 3.1 con los resultados que ya hay.',
+    minutes: 'unos 10 min de tu tiempo, 4 h de máquina', min: 10, blocks: ['2.3'], rank: 2,
+    reason: 'Bloquea el paso 2.3, el siguiente después de Cellpose.',
+    askedAt: iso(0.9), state: 'open', dueAt: day(4)
+  });
+  ask('a06', {
+    step: '1.3', kind: 'confirm', title: 'Lee cómo quedó la partición por lotes',
+    why: 'El lote C se quedó entero en prueba porque es el único de otro microscopio. Así medimos si los modelos generalizan, pero la prueba es más difícil que la validación.',
+    how: ['Lee la tabla de la partición en el informe de datos.'], where: 'reports/data-split.md', whereNote: 'una tabla y dos párrafos',
+    minutes: 'unos 2 min', blocks: [], reason: 'No bloquea nada; cambia cómo leer los números finales.',
+    askedAt: iso(26), state: 'open'
+  });
+  ask('a01', {
+    step: '1.2', kind: 'do', sub: 'aprobar', title: 'Aprueba la guía de anotación',
+    why: '', reason: '', blocks: [], askedAt: iso(310), state: 'read',
+    answer: { verdict: 'ok', word: 'Apruebo', note: 'Los núcleos cortados por el borde de la imagen, fuera.', at: iso(305) },
+    receipt: { text: 'Los núcleos cortados por el borde quedan fuera de las métricas; la guía lo dice en su punto 4.', at: iso(304.5) }
+  });
+  ask('a02', {
+    step: '2.1', kind: 'do', sub: 'probar', title: 'Prueba que la línea base corre en tu PC',
+    why: '', reason: '', blocks: [], askedAt: iso(75), state: 'read',
+    answer: { verdict: 'ok', word: 'Funciona', note: 'Tarda 40 s con las 60 imágenes.', at: iso(72) },
+    receipt: { text: 'Paso 2.1 cerrado. El tiempo queda anotado en la tabla de costes del informe.', at: iso(71.5) }
+  });
+  docs['notes/' + P + '-n1'] = { v: 1, plan: P, step: '2.2', text: 'Si Cellpose ya pasa de 0,85, no hace falta la U-Net propia: dejémosla como opcional.', at: iso(20), receipt: { text: 'Anotado: el paso 2.4 queda condicionado a ese umbral; lo propondré cuando estén los números.', at: iso(19.5) } };
+  docs['notes/' + P + '-n2'] = { v: 1, plan: P, step: '3.3', text: 'Para la figura, mejor imágenes del lote C: son las que más le interesan al grupo.', at: iso(3) };
+  var change = function (id, d) { d.v = 1; d.plan = P; docs['changes/' + P + '-' + id] = d; };
+  change('c1', { step: '2.2', title: 'Tanda 3 de Cellpose', text: 'AP@0.5 de 0,78 a 0,81 en validación tras bajar la tasa de aprendizaje. Registro y pesos guardados.', commits: ['cellseg-bench 8e41c0d2'], at: iso(0.3) });
+  change('c2', { step: '2.2', title: 'Comparación de tamaños de parche', text: 'Dos figuras con los mismos 12 núcleos a 256 y 512 px, para tu decisión.', commits: ['cellseg-bench 5b7f29aa'], at: iso(1.2) });
+  change('c3', { step: '2.1', title: 'Línea base cerrada', text: 'Umbral de Otsu + watershed: AP@0.5 = 0,62. Es el suelo con el que se comparan los modelos.', commits: ['cellseg-bench 1c9d3e70', 'cellseg-bench 77a0b415'], at: iso(71) });
+  change('c4', { step: '1.3', title: 'Partición por lotes', text: 'Entrenamiento: lotes A y B (300 imágenes). Prueba: lote C entero (112). Validación: las 60 anotadas.', commits: ['cellseg-bench 3f9a1c2e'], at: iso(200) });
+  docs['reviews/' + P + '~1.1'] = { v: 1, plan: P, step: '1.1', at: iso(150) };
+  docs['meta/seen'] = { v: 1, at: iso(30) };
+  return docs;
+})(), opts: { canWrite: true } });
+if (!location.hash) location.hash = "plan-nuclei-benchmark";
+</script>
+<script>
+/* ---------- the data: live, from the page's own database ----------
+   The page keeps nothing of its own. Sessions write the plans, what they ask of him and their changes;
+   he writes his answers, his notes, his «Repasado» marks and his «ya estoy al día» mark.
+     plans/<plan>       one document per plan: its head, where Claude is, its blocks and its steps
+     asks/<ask>         one document per thing asked of him, through its whole life: open, answered, read, withdrawn
+     notes/<auto>       one document per note of his; Claude adds only its receipt
+     changes/<change>   one document per change
+     reviews/<plan>~<step>   his «Repasado» mark on a done step
+     meta/seen          the time he last said «ya estoy al día»
+   Everything read here is somebody's text: it reaches the page only as text nodes, never as markup. */
+var LIMITS = { plans: 200, asksOpen: 300, asksPast: 300, notes: 300, changes: 500, reviews: 1000 };
+var QUIET_MIN = 45;   /* a plan said to be worked on, with no word from its session for longer than this, reads «sin señal» */
+var RAW = { plans: null, asksOpen: null, asksPast: null, notes: null, changes: null, reviews: null, seen: null };
+var LIVE = { db: undefined, got: {}, sure: {}, dead: {}, late: false, readonly: false };
+var PLANS = [], CLOSED = [], PROJECTS = {}, PROJECT_ORDER = [], SEEN = null, SEENBY = "", NOW = Date.now();
+
+var LISTEN = {
+  plans:    function (db) { return db.collection("plans").limit(LIMITS.plans); },
+  asksOpen: function (db) { return db.collection("asks").where("state", "in", ["open", "answered"]).limit(LIMITS.asksOpen); },
+  asksPast: function (db) { return db.collection("asks").where("state", "in", ["read", "withdrawn"]).orderBy("askedAt", "desc").limit(LIMITS.asksPast); },
+  notes:    function (db) { return db.collection("notes").orderBy("at", "desc").limit(LIMITS.notes); },
+  changes:  function (db) { return db.collection("changes").orderBy("at", "desc").limit(LIMITS.changes); },
+  reviews:  function (db) { return db.collection("reviews").limit(LIMITS.reviews); },
+  seen:     function (db) { return db.doc("meta/seen"); }
+};
+var unsub = {}, lateTimer = null, settling = false;
+function allSure() { for (var n in LISTEN) if (!LIVE.sure[n] && !LIVE.dead[n]) return false; return true; }
+function phase() {
+  if (LIVE.db === undefined) return "wait";
+  if (LIVE.db === null) return "absent";
+  for (var n in LISTEN) if (!LIVE.got[n]) return "wait";
+  return "ready";
+}
+function armLate() {
+  clearTimeout(lateTimer);
+  LIVE.late = false;
+  lateTimer = setTimeout(function () { if (LIVE.db === undefined || !allSure()) { LIVE.late = true; render(); } }, 10000);
+}
+/* one listener per query, opened once; a snapshot only stores what came and asks for one redraw */
+function listen(name) {
+  if (unsub[name]) { try { unsub[name](); } catch (e0) {} unsub[name] = null; }
+  delete LIVE.dead[name];
+  try {
+    unsub[name] = LISTEN[name](LIVE.db).onSnapshot(function (snap) {
+      LIVE.got[name] = true;
+      LIVE.sure[name] = !(snap.metadata && snap.metadata.fromCache);
+      if (name === "seen") RAW.seen = snap.exists ? (snap.data() || {}) : {};
+      else RAW[name] = snap.docs.map(function (d) { var o = {}, b = d.data() || {}; for (var k in b) o[k] = b[k]; o.id = d.id; return o; });
+      settle();
+    }, function (err) {
+      LIVE.got[name] = true;
+      LIVE.dead[name] = (err && err.code) || "unavailable";
+      unsub[name] = null;
+      settle();
+    });
+  } catch (e) { LIVE.got[name] = true; LIVE.dead[name] = "invalid_argument"; settle(); }
+}
+function settle() {
+  if (allSure()) { clearTimeout(lateTimer); LIVE.late = false; }
+  if (settling) return;
+  settling = true;
+  setTimeout(function () { settling = false; rebuild(); render(); }, 30);
+}
+function start() {
+  var c = window.claude;
+  armLate();
+  if (!c || typeof c.use !== "function") { LIVE.db = null; render(); return; }
+  Promise.resolve(c.use("db")).then(function (d) {
+    LIVE.db = d || null;
+    if (LIVE.db) { armLate(); for (var n in LISTEN) listen(n); }
+    render();
+  }, function () { LIVE.db = null; render(); });
+  Promise.resolve(c.use("user")).then(function (u) {
+    if (!u || typeof u.can !== "function") return null;
+    return u.can("data.write").then(function (ok) { if (ok === false) { LIVE.readonly = true; render(); } });
+  }).then(null, function () {});
+}
+
+/* ---------- times, said the way he reads them ---------- */
+var MES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+var MESL = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+var DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+function p2(n) { return (n < 10 ? "0" : "") + n; }
+function clock(t) { var d = new Date(t); return p2(d.getHours()) + ":" + p2(d.getMinutes()); }
+function dayStart(t) { var d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); }
+function daysBack(t) { return Math.round((dayStart(NOW) - dayStart(t)) / 86400000); }
+function shortDay(t) { var d = new Date(t); return d.getDate() + " " + MES[d.getMonth()] + (d.getFullYear() !== new Date(NOW).getFullYear() ? " " + d.getFullYear() : ""); }
+function longDay(t) { var d = new Date(t); return d.getDate() + " de " + MESL[d.getMonth()]; }
+/* «hoy, 18:24», «ayer, 18:24», «4 dic, 22:47» */
+function whenLabel(t) { if (t === null) return "sin fecha"; var n = daysBack(t); return (n === 0 ? "hoy" : n === 1 ? "ayer" : shortDay(t)) + ", " + clock(t); }
+/* after «desde»: «hoy, 18:04», «ayer, 18:04», «el 26 nov» */
+function sinceLabel(t) { if (t === null) return "hace poco"; var n = daysBack(t); return n === 0 ? "hoy, " + clock(t) : n === 1 ? "ayer, " + clock(t) : "el " + shortDay(t); }
+/* where Claude is since: «desde las 18:10», «desde ayer, 18:10», «desde el 4 dic, 18:10» */
+function sinceClock(t) { var n = daysBack(t); return "desde " + (n === 0 ? "las " + clock(t) : n === 1 ? "ayer, " + clock(t) : "el " + shortDay(t) + ", " + clock(t)); }
+/* inside a receipt: «a las 19:33», «ayer a las 19:33», «el 4 dic, 12:41» */
+function atLabel(t) { var n = daysBack(t); return n === 0 ? "a las " + clock(t) : n === 1 ? "ayer a las " + clock(t) : "el " + shortDay(t) + ", " + clock(t); }
+/* «40 min», «3 h», «11 días» */
+function durLabel(ms) {
+  var m = Math.max(1, Math.round(ms / 60000));
+  if (m < 60) return m + " min";
+  var h = Math.round(m / 60);
+  if (h < 36) return h + " h";
+  var d = Math.round(h / 24);
+  return d + (d === 1 ? " día" : " días");
+}
+function agoLabel(t) { if (t === null) return ""; return NOW - t < 60000 ? "ahora mismo" : "hace " + durLabel(NOW - t); }
+function nowLabel() { var d = new Date(NOW); return DIAS[d.getDay()] + " " + d.getDate() + " de " + MESL[d.getMonth()] + ", " + clock(NOW); }
+
+/* ---------- from the documents to what the page draws; a document out of shape is mended or left out, never trusted ---------- */
+function S_(x) { return typeof x === "string" ? x : (x === null || x === undefined || typeof x === "object") ? "" : String(x); }
+function A_(x) { return Array.isArray(x) ? x : []; }
+function O_(x) { return x && typeof x === "object" && !Array.isArray(x) ? x : {}; }
+function T_(x) { var t = typeof x === "string" ? Date.parse(x) : NaN; return isNaN(t) ? null : t; }
+var STATES = { done: 1, live: 1, wait: 1, open: 1, dropped: 1 };
+var RUNS = { working: 1, waiting: 1, idle: 1, paused: 1, closed: 1 };
+var SUBS = { probar: 1, ejecutar: 1, aprobar: 1, decidir: 1 };
+var NOBLOCK = "No bloquea nada: Claude sigue mientras tanto.";
+
+function shapePlan(d) {
+  var steps = [], known = {};
+  A_(d.steps).forEach(function (s) {
+    s = O_(s);
+    var id = S_(s.id);
+    if (!id || known[id]) return;
+    known[id] = { id: id, name: S_(s.name) || "Paso " + id, state: STATES[s.state] ? s.state : "open", plain: S_(s.plain), who: s.who === "tu" || s.who === "both" ? s.who : "", needs: S_(s.needs), changed: T_(s.changedAt) };
+    steps.push(known[id]);
+  });
+  if (!steps.length) return null;
+  var placed = {}, blocks = [];
+  A_(d.blocks).forEach(function (b) {
+    b = O_(b);
+    var ids = A_(b.steps).map(S_).filter(function (id) { if (!known[id] || placed[id]) return false; placed[id] = 1; return true; });
+    if (ids.length) blocks.push({ name: S_(b.name) || "Bloque " + (blocks.length + 1), what: S_(b.what), steps: ids });
+  });
+  var loose = steps.filter(function (s) { return !placed[s.id]; }).map(function (s) { return s.id; });
+  if (loose.length) blocks.push({ name: blocks.length ? "Otros pasos" : "El plan", what: "", steps: loose });
+  var order = [], pos = {};
+  blocks.forEach(function (b) { b.steps.forEach(function (id) { pos[id] = order.length; order.push(id); }); });
+
+  var pj = O_(d.project), key = S_(pj.key) || S_(pj.name) || "sin proyecto";
+  PROJECTS[key] = { name: S_(pj.name) || key, color: /^#[0-9a-fA-F]{6}$/.test(S_(pj.color)) ? pj.color : "#d5dde6" };
+  var run = RUNS[d.run] ? d.run : "idle", upd = T_(d.updatedAt);
+
+  var now = null;
+  if (run === "working") {
+    var n = O_(d.now), sid = known[S_(n.step)] ? S_(n.step) : null;
+    if (!sid) { var cand = steps.filter(function (s) { return s.state === "live"; })[0] || steps.filter(function (s) { return s.state !== "done" && s.state !== "dropped"; })[0]; sid = cand ? cand.id : null; }
+    if (sid) {
+      var beatT = T_(n.beatAt) || upd, quiet = (typeof n.quietMin === "number" && n.quietMin > 0 ? n.quietMin : QUIET_MIN) * 60000;
+      now = { step: sid, text: S_(n.text), sinceT: T_(n.since), place: S_(n.place), beat: S_(n.beat), beatT: beatT, budget: S_(n.budget), silent: beatT === null || NOW - beatT > quiet };
+    }
+  }
+  var stalled = null;
+  if (!now) {
+    var st = O_(d.stalled), sT = T_(st.since) || upd, dur = sT === null ? "" : durLabel(NOW - sT), why = S_(st.why), moves = S_(st.moves);
+    if (run === "paused") stalled = { word: "en pausa", head: "En pausa" + (sT === null ? "" : " desde el " + longDay(sT)), text: "En pausa a tu palabra" + (sT === null ? "" : " desde el " + longDay(sT)) + "." + (why ? " " + why : ""), moves: moves || "Se reanuda cuando lo digas. Mientras tanto no te pide nada." };
+    else if (run === "closed") stalled = { word: "cerrado", head: "Plan cerrado" + (sT === null ? "" : " el " + longDay(sT)), text: "Plan cerrado" + (sT === null ? "" : " el " + longDay(sT)) + "." + (why ? " " + why : ""), moves: moves };
+    else if (run === "waiting") stalled = { word: "parado" + (dur ? " " + dur : ""), head: "Claude, parado" + (dur ? " desde hace " + dur : ""), text: "Claude está parado aquí" + (dur ? " desde hace " + dur : "") + "." + (why ? " " + why : ""), moves: moves };
+    else if (run === "working") stalled = { word: "sin paso", head: "Claude trabaja aquí, pero no dice en qué paso", text: "Claude trabaja aquí, pero no dice en qué paso.", moves: moves };
+    else stalled = { word: "sin sesión" + (dur ? " " + dur : ""), head: "Nadie trabaja aquí" + (dur ? " desde hace " + dur : ""), text: "Sin sesión" + (dur ? " desde hace " + dur : "") + "." + (why ? " " + why : ""), moves: moves || "Avanza cuando una sesión de Claude lo retome." };
+  }
+  var dl = O_(d.deadline), dlT = T_(dl.date), deadline = null;
+  if (dlT !== null) { var days = Math.round((dayStart(dlT) - dayStart(NOW)) / 86400000); deadline = { label: S_(dl.label) || "fecha: " + shortDay(dlT), days: days }; }
+
+  return {
+    id: d.id, project: key, phase: S_(d.phase), place: S_(d.place), mode: S_(d.mode), title: S_(d.title) || d.id, about: S_(d.about),
+    updated: whenLabel(upd), run: run, now: now, stalled: stalled, flags: A_(d.flags).map(S_).filter(Boolean), week: S_(d.recap),
+    blocks: blocks, steps: steps, order: order, pos: pos, deadline: deadline,
+    asks: [], answers: [], withdrawn: [], notes: {}, changes: [], reviewed: {}
+  };
+}
+
+function shapeAsk(a, plan) {
+  var kind = a.kind === "confirm" ? "confirm" : "do";
+  var options = A_(a.options).map(function (o) { o = O_(o); return { label: S_(o.label), then: S_(o.then) }; }).filter(function (o) { return o.label; });
+  var sub = kind === "confirm" ? undefined : (SUBS[a.sub] ? a.sub : "aprobar");
+  if (sub === "decidir" && options.length < 2) sub = "aprobar";
+  var step = plan.pos[S_(a.step)] !== undefined ? S_(a.step) : (plan.now ? plan.now.step : (plan.steps.filter(function (s) { return s.state !== "done" && s.state !== "dropped"; })[0] || plan.steps[0]).id);
+  var blocks = A_(a.blocks).map(S_).filter(function (id) { return plan.pos[id] !== undefined; });
+  var here = plan.now ? plan.pos[plan.now.step] : plan.order.length;
+  if (!plan.now) for (var i = 0; i < plan.order.length; i++) { var s0 = stepOf(plan, plan.order[i]); if (s0.state !== "done" && s0.state !== "dropped") { here = i; break; } }
+  var t = T_(a.askedAt), dueT = T_(a.dueAt), ev = O_(a.evidence);
+  var checks = A_(ev.checks).map(function (c) { c = O_(c); return { ok: c.ok === true ? true : c.ok === false ? false : null, text: S_(c.text) }; }).filter(function (c) { return c.text; });
+  return {
+    id: a.id, step: step, kind: kind, sub: sub, title: S_(a.title) || "(sin título)", why: S_(a.why),
+    how: A_(a.how).map(S_).filter(Boolean), command: S_(a.command), where: S_(a.where), whereNote: S_(a.whereNote), meanwhile: S_(a.meanwhile),
+    options: options, minutes: S_(a.minutes), min: typeof a.min === "number" && a.min > 0 ? a.min : 0,
+    blocks: blocks, rank: typeof a.rank === "number" ? Math.max(0, Math.min(3, Math.round(a.rank))) : (blocks.length ? 2 : 3),
+    due: dueT === null ? 0 : Math.max(1, Math.round((dayStart(dueT) - dayStart(NOW)) / 86400000) + 1),
+    far: blocks.length ? Math.max(0, Math.min.apply(null, blocks.map(function (id) { return plan.pos[id]; })) - here) : 99,
+    reason: S_(a.reason) || (blocks.length ? "Bloquea el paso " + blocks[0] + "." : NOBLOCK),
+    since: sinceLabel(t), t: t, ago: t === null ? 0 : (NOW - t) / 3600000, after: S_(a.after),
+    evidence: checks.length ? { title: S_(ev.title), checks: checks } : null
+  };
+}
+
+function rebuild() {
+  NOW = Date.now();
+  PROJECTS = {};
+  var all = [], byId = {};
+  A_(RAW.plans).forEach(function (d) { var p = shapePlan(d); if (p) { all.push(p); byId[p.id] = p; } });
+  var seenAsk = {};
+  A_(RAW.asksOpen).concat(A_(RAW.asksPast)).forEach(function (a) {
+    var plan = byId[S_(a.plan)];
+    if (!plan || seenAsk[a.id]) return;
+    seenAsk[a.id] = 1;
+    var ask = shapeAsk(a, plan), ans = O_(a.answer), rc = O_(a.receipt);
+    if (a.state === "withdrawn") { var w = O_(a.withdrawn), wT = T_(w.at); plan.withdrawn.push({ step: ask.step, title: ask.title, why: S_(w.why), when: whenLabel(wT), t: wT }); return; }
+    if ((a.state === "answered" || a.state === "read") && S_(ans.verdict)) {
+      var aT = T_(ans.at), rT = T_(rc.at), read = a.state === "read";
+      plan.answers.push({ id: a.id, step: ask.step, title: ask.title, kind: ask.kind, sub: ask.sub, verdict: S_(ans.verdict), word: S_(ans.word) || S_(ans.verdict), note: S_(ans.note),
+        when: whenLabel(aT), t: aT, undoable: !read,
+        receipt: read ? "Leído por Claude" + (rT === null ? "" : " " + atLabel(rT)) + "." + (S_(rc.text) ? " " + S_(rc.text) : "") : null });
+      return;
+    }
+    plan.asks.push(ask);
+  });
+  A_(RAW.notes).forEach(function (nt) {
+    var plan = byId[S_(nt.plan)];
+    if (!plan || !S_(nt.text)) return;
+    var step = plan.pos[S_(nt.step)] !== undefined ? S_(nt.step) : plan.order[0], t = T_(nt.at), rc = O_(nt.receipt), rT = T_(rc.at);
+    (plan.notes[step] = plan.notes[step] || []).push({ text: S_(nt.text), when: whenLabel(t), t: t, about: S_(nt.about),
+      receipt: nt.receipt ? "Leída por Claude" + (rT === null ? "" : " " + atLabel(rT)) + "." + (S_(rc.text) ? " " + S_(rc.text) : "") : null });
+  });
+  A_(RAW.changes).forEach(function (c) {
+    var plan = byId[S_(c.plan)];
+    if (!plan || !S_(c.title)) return;
+    var t = T_(c.at);
+    plan.changes.push({ when: whenLabel(t), t: t, step: plan.pos[S_(c.step)] !== undefined ? S_(c.step) : plan.order[0], title: S_(c.title), text: S_(c.text), commits: A_(c.commits).map(S_).filter(Boolean) });
+  });
+  A_(RAW.reviews).forEach(function (r) {
+    var plan = byId[S_(r.plan)], step = plan ? stepOf(plan, S_(r.step)) : null, t = T_(r.at);
+    /* his mark falls by itself when the step changed after he made it */
+    if (step && (step.changed === null || t === null || t >= step.changed)) plan.reviewed[step.id] = true;
+  });
+  function byT(x, y) { return (y.t || 0) - (x.t || 0); }
+  all.forEach(function (p) {
+    p.asks.sort(function (x, y) { return (x.t || 0) - (y.t || 0); });
+    p.answers.sort(byT); p.changes.sort(byT); p.withdrawn.sort(byT);
+    for (var k in p.notes) p.notes[k].sort(function (x, y) { return (x.t || 0) - (y.t || 0); });
+  });
+  all.sort(function (x, y) { return x.title.localeCompare(y.title, "es"); });
+  PLANS = all.filter(function (p) { return p.run !== "closed"; });
+  CLOSED = all.filter(function (p) { return p.run === "closed"; });
+  PROJECT_ORDER = Object.keys(PROJECTS).sort(function (x, y) { return PROJECTS[x].name.localeCompare(PROJECTS[y].name, "es"); });
+  SEEN = T_(O_(RAW.seen).at);
+  SEENBY = S_(O_(RAW.seen).by);
+}
+
+/* ---------- state of the view, never saved ---------- */
+var ui = { view: "todos", filter: {}, open: {}, mapOn: {}, allChanges: {}, qOpen: {}, evOpen: {}, focus: null, sent: null, noted: null, busy: {}, err: {} };
+/* what he is typing in a box survives the page redrawing, as it must when live data arrives */
+var drafts = {};
+function draftBox(key, attrs) {
+  attrs.id = "ta-" + key;
+  var ta = el("textarea", attrs);
+  ta.value = drafts[key] || "";
+  ta.addEventListener("input", function () { drafts[key] = ta.value; });
+  return ta;
+}
+
+/* ---------- small helpers ---------- */
+function el(tag, attrs, kids) {
+  var e = document.createElement(tag);
+  if (attrs) for (var k in attrs) {
+    var v = attrs[k];
+    if (v === null || v === undefined) continue;
+    if (k === "class") e.className = v;
+    else if (k === "text") e.textContent = v;
+    else if (k === "style") { for (var p in v) e.style.setProperty(p, v[p]); }
+    else if (k.indexOf("on") === 0) e.addEventListener(k.slice(2), v);
+    else e.setAttribute(k, v);
+  }
+  (kids || []).forEach(function (c) { if (c !== null && c !== undefined && c !== "") e.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
+  return e;
+}
+var SVGNS = "http://www.w3.org/2000/svg";
+function sv(tag, attrs) {
+  var e = document.createElementNS(SVGNS, tag);
+  if (attrs) for (var k in attrs) { if (k === "text") e.textContent = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  return e;
+}
+function num(k, one, many) { return k + " " + (k === 1 ? one : many); }
+function joinNice(a) { return a.length < 2 ? a.join("") : a.slice(0, -1).join(", ") + " y " + a[a.length - 1]; }
+function planById(id) { var all = PLANS.concat(CLOSED); for (var i = 0; i < all.length; i++) if (all[i].id === id) return all[i]; return null; }
+function stepOf(plan, id) { for (var i = 0; i < plan.steps.length; i++) if (plan.steps[i].id === id) return plan.steps[i]; return null; }
+function stepAsks(plan, id, kind) { return plan.asks.filter(function (a) { return a.step === id && a.kind === kind; }); }
+function isAvail(plan, ask) { return !ask.after || !plan.asks.some(function (a) { return a.id === ask.after; }); }
+/* new is what came after he last said «ya estoy al día» */
+function isNew(t) { return SEEN !== null && typeof t === "number" && t > SEEN; }
+function sidOf(plan, stepId) { return "s-" + plan.id + "-" + String(stepId).replace(/\./g, "-"); }
+function chipLabel(id) { return /^\d+$/.test(id) ? "paso " + id : id; }
+function newDot() { return el("span", { class: "newdot", text: "nuevo" }); }
+function ideaTag(title) { return el("span", { class: "idea", title: title || "Propuesta sin probar", text: "idea" }); }
+function bdg(cls, text) { return el("span", { class: "bdg " + cls, text: text }); }
+function pdot(plan) { return el("i", { class: "pdot", style: { "--pc": PROJECTS[plan.project].color } }); }
+function pref(plan) { return el("span", { class: "pref" }, [pdot(plan), el("b", { text: plan.title }), el("span", { class: "hint", text: PROJECTS[plan.project].name })]); }
+
+var KIND = {
+  probar:   { label: "Probar",   noun: "una prueba",     ok: "Funciona", ko: "Falla",             bad: true,  ph: "Qué has visto. Obligatorio si falla.", need: "Di qué has visto, aunque sea una línea: es lo que leerá Claude." },
+  ejecutar: { label: "Ejecutar", noun: "un comando",     ok: "Hecho",    ko: "No ha funcionado",  bad: true,  ph: "Si no ha funcionado, pega aquí lo que salió.", need: "Pega o cuenta lo que salió: es lo que leerá Claude." },
+  aprobar:  { label: "Revisar",  noun: "una revisión",   ok: "Apruebo",  ko: "Hay que cambiarlo", bad: false, ph: "Qué cambiarías.", need: "Di qué cambiarías, aunque sea una línea." },
+  decidir:  { label: "Decidir",  noun: "una decisión",   ph: "Una nota, si quieres matizar." },
+  confirm:  { label: "Leer",     noun: "una lectura",    ok: "Leído, de acuerdo", ko: "Tengo una pega", bad: false, ph: "Tu pega, si la tienes.", need: "Escribe tu pega: es lo que leerá Claude." }
+};
+function kindOf(ask) { return ask.kind === "confirm" ? KIND.confirm : KIND[ask.sub]; }
+var WORD = { done: "hecho", wait: "te toca", live: "en curso", open: "pendiente", dropped: "descartado", fail: "falla", sent: "respondido" };
+
+/* what a step looks like: your pending asks win over its own state; your "Falla" shows at once */
+function showState(plan, step) {
+  if (step.state === "dropped") return "dropped";
+  if (stepAsks(plan, step.id, "do").length) return "wait";
+  var mine = plan.answers.filter(function (a) { return a.step === step.id && !a.receipt; });
+  if (mine.some(function (a) { return a.verdict === "ko" && a.sub === "probar"; })) return "fail";
+  if (step.state === "wait") return mine.length ? "sent" : "wait";
+  return step.state;
+}
+function counts(plan) {
+  var c = { total: 0, done: 0, falta: 0, repasar: 0, rev: 0 };
+  plan.steps.forEach(function (s) {
+    if (s.state === "dropped") return;
+    c.total++;
+    if (s.state === "done") { c.done++; if (plan.reviewed[s.id]) c.rev++; else c.repasar++; }
+    else c.falta++;
+  });
+  return c;
+}
+
+/* the queue across plans. Order: what has Claude stopped; what will stop it soonest; what has a date; what blocks nothing */
+function cmpUrgency(x, y) {
+  if (x.avail !== y.avail) return x.avail ? -1 : 1;
+  var a = x.ask, b = y.ask;
+  return (a.rank - b.rank) || ((a.due || 999) - (b.due || 999)) || ((a.far || 0) - (b.far || 0)) || (b.ago - a.ago);
+}
+function queue(kind) {
+  var out = [];
+  PLANS.forEach(function (p) { p.asks.forEach(function (a) { if (a.kind === kind) out.push({ plan: p, ask: a, avail: isAvail(p, a) }); }); });
+  out.sort(kind === "do" ? cmpUrgency : function (x, y) { return y.ask.ago - x.ask.ago; });
+  return out;
+}
+function laterText(plan, ask) {
+  var first = plan.asks.filter(function (a) { return a.id === ask.after; })[0];
+  return "Disponible cuando hagas «" + (first ? first.title : "lo anterior") + "».";
+}
+
+/* ---------- what he writes: his answers, notes and marks, one write at a time per document, only at his press ---------- */
+function failText(e) {
+  var c = e && e.code;
+  if (c === "already_read") return "Claude ya lo ha leído: ya no se puede deshacer. Si has cambiado de idea, déjale una nota en el paso.";
+  if (c === "invalid_argument") return "No se ha guardado: esta vista no puede escribir aquí.";
+  if (c === "quota_exceeded") return "No se ha guardado: la página ha llenado su espacio. Díselo a Claude.";
+  if (c === "revoked" || c === "not_granted" || c === "capability_disabled" || c === "capability_removed") return "No se ha guardado: esta vista ha perdido el acceso a los datos.";
+  return "No se ha guardado: los datos no responden. Lo que has escrito sigue aquí; prueba otra vez en un momento.";
+}
+function write(key, job, done) {
+  if (!LIVE.db || ui.busy[key]) return;
+  ui.busy[key] = true;
+  delete ui.err[key];
+  render();
+  function run() { try { return Promise.resolve(job(LIVE.db)); } catch (e) { return Promise.reject(e); } }
+  function ok(r) { delete ui.busy[key]; if (done) done(r); render(); }
+  function ko(e) { delete ui.busy[key]; ui.err[key] = failText(e); render(); }
+  run().then(ok, function (e) {
+    /* a passing fault of the platform gets one more try, a little later; anything else is told to him */
+    if (!e || e.code !== "unavailable") { ko(e); return; }
+    setTimeout(function () { run().then(ok, ko); }, 500 + Math.round(Math.random() * 900));
+  });
+}
+function answer(plan, ask, key, word, note) {
+  var dkey = "ask-" + ask.id;
+  write(dkey, function (db) {
+    return db.doc("asks/" + ask.id).update({ state: "answered", answer: { verdict: key, word: word, note: note, at: new Date().toISOString() } });
+  }, function () { delete drafts[dkey]; ui.sent = { plan: plan.id, ask: ask.id }; ui.noted = null; });
+}
+/* an answer Claude has not read yet can be taken back; the document is read again first, in case it was read meanwhile */
+function undo(plan, rec) {
+  write("undo-" + rec.id, function (db) {
+    var ref = db.doc("asks/" + rec.id);
+    return ref.get().then(function (snap) {
+      var d = snap.exists ? snap.data() : null;
+      if (!d || d.state !== "answered") { var e = new Error("read"); e.code = "already_read"; throw e; }
+      return ref.update({ state: "open", answer: null });
+    });
+  }, function () { if (ui.sent && ui.sent.ask === rec.id) ui.sent = null; });
+}
+function saveNote(plan, stepId, text, about, askId, dkey, done) {
+  var ref = null;
+  write(dkey, function (db) {
+    ref = ref || db.collection("notes").doc();
+    var data = { v: 1, plan: plan.id, step: stepId, text: text, at: new Date().toISOString() };
+    if (about) data.about = about;
+    if (askId) data.ask = askId;
+    return ref.set(data);
+  }, function () { delete drafts[dkey]; if (done) done(); });
+}
+function markReviewed(plan, step, on) {
+  var id = plan.id + "~" + step.id;
+  write("rev-" + id, function (db) {
+    var ref = db.doc("reviews/" + id);
+    return on ? ref.set({ v: 1, plan: plan.id, step: step.id, at: new Date().toISOString() }) : ref.delete();
+  });
+}
+function caughtUp() {
+  write("seen", function (db) { return db.doc("meta/seen").set({ at: new Date().toISOString() }); });
+}
+function unreadText(plan) {
+  return plan.now && !plan.now.silent ? "Claude aún no lo ha leído." : "Claude aún no lo ha leído: ahora no hay ninguna sesión trabajando en este plan, y lo leerá la primera que lo retome.";
+}
+function sentBar() {
+  if (!ui.sent) return null;
+  var p = planById(ui.sent.plan);
+  var rec = p ? p.answers.filter(function (a) { return a.id === ui.sent.ask; })[0] : null;
+  if (!rec) return null;
+  var ukey = "undo-" + rec.id;
+  return el("div", { class: "sent", role: "status" }, [
+    el("span", null, ["Enviado: «" + rec.title + "», ", el("b", { text: rec.word }), ". " + (rec.receipt || unreadText(p))]),
+    rec.undoable ? el("button", { class: "linkbtn", type: "button", text: "Deshacer", disabled: ui.busy[ukey] ? "" : null, onclick: function () { undo(p, rec); } }) : null,
+    ui.err[ukey] ? el("span", { class: "hint need", text: ui.err[ukey] }) : null
+  ]);
+}
+function jumpToStep(plan, stepId, askId, view) {
+  /* an ask opens in the view of its kind, so that he lands on the guided card among what is his; a bare step, in the whole plan */
+  var ask = askId ? plan.asks.filter(function (a) { return a.id === askId; })[0] : null;
+  ui.filter[plan.id] = view || (ask ? (ask.kind === "do" ? "hazlo" : "lee") : "todo");
+  ui.open[plan.id + ":" + stepId] = true;
+  ui.focus = askId ? "ask-" + askId : sidOf(plan, stepId);
+  if (location.hash !== "#plan-" + plan.id) location.hash = "plan-" + plan.id; else render();
+}
+
+/* ---------- pieces ---------- */
+function cmdBlock(text) {
+  var code = el("code", { text: text });
+  var b = el("button", { class: "btn small", type: "button", text: "Copiar" });
+  b.addEventListener("click", function () {
+    function sel() { try { var r = document.createRange(); r.selectNodeContents(code); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); } catch (e2) {} }
+    try { navigator.clipboard.writeText(text).then(function () { b.textContent = "Copiado"; }, function () { sel(); b.textContent = "Seleccionado: cópialo"; }); }
+    catch (e) { sel(); b.textContent = "Seleccionado: cópialo"; }
+  });
+  return el("div", { class: "cmd" }, [code, b]);
+}
+function evidence(ask) {
+  var ev = ask.evidence;
+  var okN = ev.checks.filter(function (c) { return c.ok === true; }).length, all = ev.checks.filter(function (c) { return c.ok !== null; }).length;
+  var d = el("details", { class: "evidence" }, [
+    el("summary", null, [(ev.title || "Claude ya lo ha probado por su cuenta") + ": " + okN + " de " + all + " comprobaciones pasan ", ideaTag("Las pruebas de Claude: adjunta su propia prueba y tú solo miras y confirmas")]),
+    el("ul", null, ev.checks.map(function (c) { return el("li", { class: c.ok === true ? "ok" : c.ok === false ? "ko" : "na", text: c.text }); }))
+  ]);
+  if (ui.evOpen[ask.id]) d.setAttribute("open", "");
+  d.addEventListener("toggle", function () { ui.evOpen[ask.id] = d.open; });
+  return d;
+}
+
+/* one ask, the same card in the hall's queues and inside its step */
+function askCard(plan, ask, o) {
+  o = o || {};
+  var K = kindOf(ask), isRead = ask.kind === "confirm", avail = isAvail(plan, ask);
+  var card = el("article", { class: "ask " + (isRead ? "read" : "do") + (avail ? "" : " later"), id: "ask-" + ask.id });
+  card.appendChild(el("header", null, [
+    o.num ? el("span", { class: "num", text: String(o.num), title: "Orden en el que hacerlo" }) : null,
+    el("span", { class: "kind " + (isRead ? "read" : "do"), text: K.label }),
+    el("h3", { text: ask.title }),
+    isNew(ask.t) ? newDot() : null
+  ]));
+  var meta = el("div", { class: "meta" });
+  var bits = [];
+  if (o.showPlan) bits.push(el("a", { href: "#plan-" + plan.id, title: "Abrir en su plan", onclick: function () { ui.filter[plan.id] = isRead ? "lee" : "hazlo"; ui.open[plan.id + ":" + ask.step] = true; ui.focus = "ask-" + ask.id; } }, [pdot(plan), plan.title]));
+  bits.push("paso " + ask.step);
+  bits.push("desde " + ask.since);
+  if (ask.minutes) bits.push(ask.minutes);
+  bits.forEach(function (b, i) { if (i) meta.appendChild(document.createTextNode("·")); meta.appendChild(typeof b === "string" ? el("span", { text: b }) : b); });
+  card.appendChild(meta);
+  card.appendChild(el("p", { class: "reason", text: avail ? ask.reason : laterText(plan, ask) + " " + ask.reason }));
+  if (o.fold) {
+    var isOpen = ui.qOpen[ask.id] !== undefined ? ui.qOpen[ask.id] : !!o.openDefault;
+    card.appendChild(el("button", { class: "linkbtn", type: "button", "aria-expanded": String(isOpen), text: isOpen ? "Ocultar" : (avail ? "Ver cómo y responder" : "Ver"), onclick: function () { ui.qOpen[ask.id] = !isOpen; render(); } }));
+    if (!isOpen) return card;
+  }
+  var body = el("div", { class: "ask-body" });
+  if (ask.why) body.appendChild(el("p", { text: ask.why }));
+  if (ask.how.length) body.appendChild(el("ol", null, ask.how.map(function (h) { return el("li", { text: h }); })));
+  if (ask.command) body.appendChild(cmdBlock(ask.command));
+  if (ask.where) body.appendChild(el("div", { class: "where" }, ["Dónde: ", el("code", { text: ask.where }), ask.whereNote ? " · " + ask.whereNote : ""]));
+  if (ask.meanwhile) body.appendChild(el("div", { class: "where" }, [(ask.sub === "probar" ? "Mientras pruebas: " : "Mientras tanto: "), ask.meanwhile]));
+  if (ask.evidence) body.appendChild(evidence(ask));
+  card.appendChild(body);
+  if (!avail) return card;
+  if (LIVE.readonly) { body.appendChild(el("div", { class: "hint", text: "Esta vista es de solo lectura: aquí no puedes responder." })); return card; }
+  var dkey = "ask-" + ask.id, busy = !!ui.busy[dkey], off = busy ? "" : null;
+  var ta = draftBox(dkey, { placeholder: K.ph, "aria-label": "Nota para Claude" });
+  var hint = el("span", { class: "hint" + (ui.err[dkey] ? " need" : ""), role: "status", text: ui.err[dkey] || (busy ? "Guardando…" : ui.noted === ask.id ? "Nota guardada en el paso " + ask.step + ". Esto sigue esperando tu respuesta." : "") });
+  function send(key, word) {
+    var note = ta.value.trim();
+    if (key === "ko" && !note) { hint.textContent = K.need; hint.className = "hint need"; ta.focus(); return; }
+    answer(plan, ask, key, word, note);
+  }
+  function onlyNote() {
+    var note = ta.value.trim();
+    if (!note) { hint.textContent = "Escribe la nota primero."; hint.className = "hint need"; ta.focus(); return; }
+    saveNote(plan, ask.step, note, ask.title, ask.id, dkey, function () { ui.noted = ask.id; });
+  }
+  var btns = [];
+  if (!isRead && ask.sub === "decidir") {
+    body.appendChild(el("ul", { class: "then" }, ask.options.map(function (op) { return el("li", null, [el("b", { text: op.label + ": " }), op.then]); })));
+    ask.options.forEach(function (op) { btns.push(el("button", { class: "btn", type: "button", text: op.label, disabled: off, onclick: function () { send("opt", op.label); } })); });
+  } else {
+    btns.push(el("button", { class: "btn ok", type: "button", text: K.ok, disabled: off, onclick: function () { send("ok", K.ok); } }));
+    btns.push(el("button", { class: "btn" + (K.bad ? " ko" : ""), type: "button", text: K.ko, disabled: off, onclick: function () { send("ko", K.ko); } }));
+  }
+  btns.push(el("button", { class: "btn quiet", type: "button", text: "Solo guardar la nota", title: "Guarda la nota sin responder: lo pedido sigue pendiente", disabled: off, onclick: onlyNote }));
+  body.appendChild(ta);
+  body.appendChild(el("div", { class: "actions" }, btns.concat([hint])));
+  body.appendChild(el("div", { class: "hint", text: plan.now && !plan.now.silent
+    ? "Tu respuesta se guarda en esta página. Claude la lee en su siguiente turno y te dice aquí qué hizo con ella."
+    : "Tu respuesta se guarda en esta página. Ahora no hay ninguna sesión de Claude trabajando en este plan: la leerá la primera que lo retome, y te dirá aquí qué hizo con ella." }));
+  return card;
+}
+
+function answerItem(plan, a) {
+  var cls = a.verdict === "ko" ? (KIND[a.sub] && KIND[a.sub].bad ? "fail" : "open") : "done";
+  var m = el("div", { class: "m" }, [el("span", { text: a.when })]);
+  if (a.receipt) m.appendChild(el("span", { class: "receipt", text: a.receipt }));
+  else {
+    var ukey = "undo-" + a.id;
+    m.appendChild(el("span", { class: "unread", text: "Claude aún no lo ha leído" }));
+    if (a.undoable && !LIVE.readonly) m.appendChild(el("button", { class: "linkbtn", type: "button", text: "Deshacer", disabled: ui.busy[ukey] ? "" : null, onclick: function () { undo(plan, a); } }));
+    if (ui.err[ukey]) m.appendChild(el("span", { class: "hint need", text: ui.err[ukey] }));
+  }
+  return el("div", { class: "ans" }, [
+    el("div", { class: "top" }, [el("b", { text: a.title }), bdg(cls, a.word)]),
+    a.note ? el("blockquote", { text: a.note }) : null,
+    m
+  ]);
+}
+function withdrawnItem(w) {
+  return el("div", { class: "ans" }, [
+    el("div", { class: "top" }, [el("b", { text: w.title }), bdg("open", "retirado por Claude")]),
+    w.why ? el("span", { text: w.why }) : null,
+    el("div", { class: "m" }, [el("span", { text: w.when })])
+  ]);
+}
+function noteItem(nt) {
+  return el("div", { class: "note" }, [nt.about ? el("span", { class: "hint", text: "Sobre «" + nt.about + "»" }) : null, el("span", { text: nt.text }), el("div", { class: "m" }, [el("span", { text: nt.when }), nt.receipt ? el("span", { class: "receipt", text: nt.receipt }) : el("span", { class: "unread", text: "Claude aún no lo ha leído" })])]);
+}
+function changeItem(plan, c, showStep) {
+  return el("div", { class: "chg" }, [
+    el("time", { text: c.when }),
+    el("div", null, [
+      el("div", { class: "t" }, [el("b", { text: c.title }), showStep ? el("button", { class: "chip", type: "button", text: "paso " + c.step, onclick: function () { jumpToStep(plan, c.step); } }) : null, isNew(c.t) ? newDot() : null]),
+      el("p", { text: c.text }),
+      c.commits && c.commits.length ? el("div", { class: "cchips" }, c.commits.map(function (x) { return el("span", { class: "chip", text: x }); })) : null
+    ])
+  ]);
+}
+function comp(title, kids) { return el("div", { class: "comp" }, [el("h4", { text: title })].concat(kids)); }
+
+/* a step: everything about it lives in its own compartment */
+function stepCard(plan, step, focusOpen, mode) {
+  var st = showState(plan, step), key = plan.id + ":" + step.id;
+  var dos = stepAsks(plan, step.id, "do"), reads = stepAsks(plan, step.id, "confirm");
+  var isNow = !!(plan.now && plan.now.step === step.id), silent = isNow && plan.now.silent;
+  var open = ui.open[key] !== undefined ? ui.open[key] : focusOpen;
+  var reviewed = step.state === "done" && !!plan.reviewed[step.id];
+  var card = el("div", { class: "step " + st + (reviewed ? " reviewed" : ""), id: sidOf(plan, step.id) });
+  var marks = [];
+  if (step.who && (st === "open" || st === "wait")) marks.push(bdg("later", step.who === "tu" ? "tuyo" : "contigo"));
+  if (reads.length) marks.push(bdg("read", reads.length === 1 ? "por leer" : reads.length + " por leer"));
+  if (st === "wait") marks.push(bdg("do", "te toca" + (dos.length ? ": " + dos.map(function (a) { return kindOf(a).label.toLowerCase(); }).join(", ") : "")));
+  else if (isNow) marks.push(silent ? bdg("stop", "Claude, sin señal") : bdg("live", "Claude, ahora"));
+  else marks.push(bdg(st === "done" ? "done" : st === "fail" ? "fail" : st === "live" ? "live" : "open", st === "sent" ? "respondido, sin leer" : WORD[st]));
+  var head = el("div", { class: "step-head" }, [
+    el("button", { class: "step-toggle", type: "button", "aria-expanded": String(!!open), onclick: function () { ui.open[key] = !open; render(); } }, [
+      el("span", { class: "sid", text: step.id }), el("span", { class: "sname", text: step.name }), el("span", { class: "marks" }, marks)
+    ])
+  ]);
+  if (step.state === "done" && (mode === "repasar" || open || reviewed)) {
+    var rkey = "rev-" + plan.id + "~" + step.id;
+    var cb = el("input", { type: "checkbox", disabled: ui.busy[rkey] || LIVE.readonly ? "" : null });
+    cb.checked = reviewed;
+    cb.addEventListener("change", function () { markReviewed(plan, step, cb.checked); });
+    head.appendChild(el("label", { class: "rev", title: ui.err[rkey] || "Tu marca de repaso; no cambia el plan" }, [cb, "Repasado"]));
+  }
+  card.appendChild(head);
+  if (!open) return card;
+  var body = el("div", { class: "step-body" });
+  body.appendChild(comp("En claro", [el("p", { text: step.plain }), step.needs ? el("div", { class: "needs", text: step.needs }) : null]));
+  if (isNow) body.appendChild(comp(silent ? "Claude, sin señal" : "Claude, ahora", [plan.now.text ? el("p", { text: plan.now.text }) : null, el("div", { class: "needs", text: nowMeta(plan) })]));
+  if (dos.length || reads.length) body.appendChild(comp("Te pide", dos.concat(reads).map(function (a) { return askCard(plan, a, {}); })));
+  var gone = plan.withdrawn.filter(function (w) { return w.step === step.id; });
+  if (gone.length) body.appendChild(comp("Ya no hace falta", gone.map(withdrawnItem)));
+  var ans = plan.answers.filter(function (a) { return a.step === step.id; });
+  if (ans.length) body.appendChild(comp("Tus respuestas", ans.map(function (a) { return answerItem(plan, a); })));
+  var ch = plan.changes.filter(function (c) { return c.step === step.id; });
+  if (ch.length) body.appendChild(comp("Cambios de este paso", [el("div", null, ch.map(function (c) { return changeItem(plan, c, false); }))]));
+  var notes = plan.notes[step.id] || [];
+  var nkey = "note-" + sidOf(plan, step.id), nbusy = !!ui.busy[nkey];
+  var box = [];
+  if (!LIVE.readonly) {
+    var ta = draftBox(nkey, { placeholder: "Una nota para Claude sobre este paso.", "aria-label": "Nota para el paso " + step.id });
+    var save = el("button", { class: "btn small", type: "button", text: nbusy ? "Guardando…" : "Guardar nota", disabled: nbusy ? "" : null, onclick: function () {
+      var v = ta.value.trim();
+      if (!v) { ta.focus(); return; }
+      saveNote(plan, step.id, v, "", "", nkey);
+    } });
+    box = [ta, el("div", { class: "actions" }, [save, el("span", { class: "hint" + (ui.err[nkey] ? " need" : ""), role: "status", text: ui.err[nkey] || "Claude la lee en su siguiente turno y te dice aquí qué hizo con ella." })])];
+  }
+  if (notes.length || box.length) body.appendChild(comp("Notas", notes.map(noteItem).concat(box)));
+  card.appendChild(body);
+  return card;
+}
+
+/* where Claude is and since when; and when its session last said anything, so that «ahora» is never claimed on old news */
+function nowMeta(plan) {
+  var n = plan.now, bits = [];
+  if (n.place) bits.push(n.place);
+  if (n.sinceT !== null) bits.push(sinceClock(n.sinceT));
+  if (n.beatT !== null) bits.push(n.silent ? "sin señal desde " + agoLabel(n.beatT) : "último aviso " + agoLabel(n.beatT));
+  if (n.budget) bits.push(n.budget);
+  return bits.join(" · ");
+}
+function silentWord(plan) { return "sin señal" + (plan.now.beatT === null ? "" : " desde " + agoLabel(plan.now.beatT)); }
+
+/* the mini strip of a plan: one square per step, grouped by block */
+function strip(plan) {
+  var s = el("div", { class: "strip" });
+  plan.blocks.forEach(function (b) {
+    var g = el("span", { class: "g", title: b.name });
+    b.steps.forEach(function (id) { g.appendChild(el("i", { class: showState(plan, stepOf(plan, id)) })); });
+    s.appendChild(g);
+  });
+  var c = counts(plan);
+  s.appendChild(el("span", { class: "frac", text: c.done + " de " + c.total }));
+  return s;
+}
+function planHasNew(plan) {
+  return plan.changes.some(function (c) { return isNew(c.t); }) || plan.asks.some(function (a) { return isNew(a.t); });
+}
+function planCard(plan) {
+  var d = plan.asks.filter(function (a) { return a.kind === "do" && isAvail(plan, a); }).length;
+  var l = plan.asks.filter(function (a) { return a.kind === "do" && !isAvail(plan, a); }).length;
+  var r = plan.asks.filter(function (a) { return a.kind === "confirm"; }).length;
+  var b = [];
+  if (d) b.push(bdg("do", "Hazlo tú " + d));
+  if (l) b.push(bdg("later", "después " + l));
+  if (r) b.push(bdg("read", "Lee " + r));
+  if (!d && !l && !r) b.push(bdg("calm", "nada te espera"));
+  b.push(plan.now ? (plan.now.silent ? bdg("stop", silentWord(plan)) : bdg("live", "Claude ahora")) : bdg("stop", plan.stalled.word));
+  if (plan.deadline) b.push(bdg("date", plan.deadline.label));
+  var line = plan.now ? (plan.now.silent ? "Claude, sin señal: paso " : "Claude: paso ") + plan.now.step + ", " + stepOf(plan, plan.now.step).name : plan.stalled.text;
+  return el("a", { class: "pcard", href: "#plan-" + plan.id }, [
+    el("div", { class: "t" }, [el("b", { text: plan.title }), el("span", null, [plan.phase || "", planHasNew(plan) ? newDot() : null])]),
+    strip(plan),
+    el("div", { class: "bdgs" }, b),
+    el("div", { class: "l", text: line })
+  ]);
+}
+
+/* the blocks of a plan: the first thing he sees of it */
+function blocksCard(plan) {
+  var mapOn = !!ui.mapOn[plan.id];
+  var seg = el("span", { class: "seg" }, [
+    el("button", { type: "button", "aria-pressed": String(!mapOn), text: "Bloques", onclick: function () { ui.mapOn[plan.id] = false; render(); } }),
+    el("button", { type: "button", "aria-pressed": String(mapOn), text: "Mapa", onclick: function () { ui.mapOn[plan.id] = true; render(); } }),
+    ideaTag("El plan como mapa de vías: arriba lo de Claude, abajo lo tuyo")
+  ]);
+  var card = el("section", { class: "card c-blocks" }, [el("h2", null, ["El plan por bloques", el("span", { class: "grow" }), seg])]);
+  if (mapOn) { card.appendChild(planMap(plan)); return card; }
+  var wrap = el("div", { class: "blocks" });
+  plan.blocks.forEach(function (b) {
+    var steps = b.steps.map(function (id) { return stepOf(plan, id); });
+    var tot = steps.filter(function (s) { return s.state !== "dropped"; }).length, dn = steps.filter(function (s) { return s.state === "done"; }).length;
+    var chips = el("div", { class: "chips" }), lines = el("div", { class: "lines" });
+    steps.forEach(function (s) {
+      var st = showState(plan, s), reads = stepAsks(plan, s.id, "confirm").length, mine = !!s.who && st === "open";
+      var glyph = st === "done" ? "✓" : st === "wait" ? "◆" : st === "live" ? "●" : st === "fail" ? "✕" : "";
+      chips.appendChild(el("button", { class: "sc " + st + (mine ? " mine" : ""), type: "button", title: "Paso " + s.id + ": " + s.name + " (" + WORD[st] + (mine ? "; te tocará" : "") + (reads ? "; algo por leer" : "") + ")", onclick: function () { jumpToStep(plan, s.id); } },
+        [glyph ? el("span", { text: glyph, "aria-hidden": "true" }) : null, chipLabel(s.id), reads ? el("span", { class: "rd" }) : null]));
+      if (st === "wait") lines.appendChild(el("div", { class: "w", text: "◆ " + s.id + " · " + s.name }));
+      if (st === "live") lines.appendChild(el("div", { class: "v", text: "● " + s.id + " · " + s.name }));
+    });
+    wrap.appendChild(el("div", { class: "block" }, [
+      el("div", { class: "bh" }, [el("b", { text: b.name }), el("span", { text: dn + " de " + tot })]),
+      el("div", { class: "bar" }, [el("i", { style: { width: (tot ? Math.round(100 * dn / tot) : 0) + "%" } })]),
+      b.what ? el("div", { class: "bw", text: b.what }) : null,
+      chips, lines.childNodes.length ? lines : null
+    ]));
+  });
+  card.appendChild(wrap);
+  card.appendChild(el("div", { class: "legend" }, [
+    el("span", null, [el("i", { style: { "--c": "var(--done-fill)" } }), "✓ hecho"]),
+    el("span", null, [el("i", { style: { "--c": "var(--do-fill)" } }), "◆ te toca"]),
+    el("span", null, [el("i", { style: { "--c": "var(--live-fill)" } }), "● Claude, ahora"]),
+    el("span", null, [el("i", { style: { "--c": "var(--pending-fill)" } }), "pendiente"]),
+    el("span", null, [el("i", { class: "dash" }), "te tocará"]),
+    el("span", null, [el("i", { class: "dotr", style: { "--c": "var(--read-fill)" } }), "algo por leer"]),
+    plan.steps.some(function (s) { return s.state === "dropped"; }) ? el("span", null, [el("i", { class: "drop" }), "tachado: descartado"]) : null
+  ]));
+  return card;
+}
+
+/* idea: the plan as a map of lanes; Claude's steps above, his below, shared ones between */
+function planMap(plan) {
+  var DX = 46, X0 = 92, YC = 92, YM = 128, YT = 164, H = 236;
+  var order = [];
+  plan.blocks.forEach(function (b) { b.steps.forEach(function (id) { order.push(id); }); });
+  var W = X0 + DX * (order.length - 1) + 80;
+  var pos = {};
+  order.forEach(function (id, i) { var s = stepOf(plan, id); pos[id] = { x: X0 + i * DX, y: s.who === "tu" ? YT : s.who === "both" ? YM : YC, s: s }; });
+  var svg = sv("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H, role: "img", "aria-label": "Mapa del plan " + plan.title + ": arriba los pasos de Claude, abajo los tuyos." });
+  svg.appendChild(sv("line", { x1: X0 - 34, y1: YC, x2: W - 24, y2: YC, "class": "m-lane" }));
+  svg.appendChild(sv("line", { x1: X0 - 34, y1: YT, x2: W - 24, y2: YT, "class": "m-lane" }));
+  svg.appendChild(sv("text", { x: 12, y: YC + 4, "class": "m-lanename", text: "Claude" }));
+  svg.appendChild(sv("text", { x: 12, y: YT + 4, "class": "m-lanename", text: "Tú" }));
+  var i0 = 0;
+  plan.blocks.forEach(function (b, bi) {
+    var xa = X0 + i0 * DX - 14, xb = X0 + (i0 + b.steps.length - 1) * DX + 14;
+    svg.appendChild(sv("text", { x: xa, y: bi % 2 ? 31 : 16, "class": "m-block", text: b.name }));
+    svg.appendChild(sv("path", { d: "M" + xa + " 43 V39 H" + xb + " V43", "class": "m-brace" }));
+    i0 += b.steps.length;
+  });
+  var d = "";
+  order.forEach(function (id, i) { d += (i ? " L" : "M") + pos[id].x + " " + pos[id].y; });
+  svg.appendChild(sv("path", { d: d, "class": "m-route" }));
+  /* his asks: a diamond on his lane under the step that asks, and a dashed line to the step that waits for it */
+  var byStep = {}, drawn = {};
+  plan.asks.forEach(function (a) { (byStep[a.step] = byStep[a.step] || []).push(a); });
+  Object.keys(byStep).forEach(function (sid) {
+    var p = pos[sid], list = byStep[sid], onTu = p.y === YT;
+    list.forEach(function (a, k) {
+      var x = onTu ? p.x : p.x + (k - (list.length - 1) / 2) * 18;
+      if (!onTu) {
+        svg.appendChild(sv("line", { x1: p.x, y1: p.y + 10, x2: x, y2: YT - 8, "class": "m-drop" }));
+        var g = sv("g", { "class": "m-askg" });
+        var t = sv("title", { text: kindOf(a).label + ": " + a.title });
+        g.appendChild(t);
+        g.appendChild(sv("path", { d: "M" + x + " " + (YT - 8) + " l8 8 l-8 8 l-8 -8 z", "class": "m-ask " + (a.kind === "do" ? "do" : "read") }));
+        g.addEventListener("click", function () { jumpToStep(plan, a.step, a.id); });
+        svg.appendChild(g);
+      }
+      if (a.kind !== "do") return;
+      var bid = (a.blocks || []).filter(function (b) { return b !== a.step; })[0];
+      if (!bid || !pos[bid] || drawn[sid + ">" + bid]) return;
+      drawn[sid + ">" + bid] = 1;
+      var q = pos[bid], mx = (x + q.x) / 2;
+      svg.appendChild(sv("path", { d: "M" + x + " " + (YT + 10) + " Q" + mx + " " + (YT + 62) + " " + q.x + " " + (q.y + 11), "class": "m-blocks" }));
+      svg.appendChild(sv("text", { x: mx, y: YT + 52, "class": "m-blabel", "text-anchor": "middle", text: "bloquea el " + bid }));
+    });
+  });
+  order.forEach(function (id) {
+    var p = pos[id], st = showState(plan, p.s), mine = !!p.s.who && st === "open";
+    var g = sv("g", { "class": "m-st m-" + st + (mine ? " m-mine" : "") + (p.y === YC ? " m-claude" : "") });
+    g.appendChild(sv("title", { text: "Paso " + id + ": " + p.s.name + " (" + WORD[st] + ")" }));
+    if (st === "live") g.appendChild(sv("circle", { cx: p.x, cy: p.y, r: 14, "class": "m-halo" }));
+    g.appendChild(sv("circle", { cx: p.x, cy: p.y, r: 8.5, "class": "m-dot" }));
+    g.appendChild(sv("text", { x: p.x, y: p.y === YT ? p.y + 27 : p.y - 16, "class": "m-id", "text-anchor": "middle", text: id }));
+    g.addEventListener("click", function () { jumpToStep(plan, id); });
+    svg.appendChild(g);
+  });
+  var fx = null;
+  order.forEach(function (id) { if (fx === null && showState(plan, pos[id].s) === "wait") fx = pos[id].x; });
+  if (plan.now && pos[plan.now.step]) {
+    var h = pos[plan.now.step];
+    fx = h.x;
+    svg.appendChild(sv("text", { x: Math.max(h.x, 150), y: h.y - 32, "class": "m-here", "text-anchor": "middle", text: plan.now.silent ? "Claude estaba aquí" : "Claude está aquí" }));
+  }
+  return el("figure", null, [
+    el("div", { class: "map-scroll", "data-x": fx === null ? null : String(fx) }, [svg]),
+    el("figcaption", { text: "Arriba, los pasos de Claude; abajo, los tuyos" + (plan.steps.some(function (s) { return s.who === "both"; }) ? "; en medio, los que hacéis juntos" : "") + ". Un rombo es algo que te pide un paso de Claude, y la línea discontinua dice qué paso espera por ello. Pulsa un paso para abrirlo." })
+  ]);
+}
+
+/* idea: the page knows how long he has been away. The mark moves only when he says «ya estoy al día»;
+   the session that opens the hall sets the first one, with by: "claude", and the page then says so */
+function sinceStrip(plans, single) {
+  if (SEEN === null) return null;
+  var away = NOW - SEEN, week = away >= 7 * 86400000, ch = 0, withCh = {}, nDo = 0, nRead = 0;
+  plans.forEach(function (p) {
+    p.changes.forEach(function (c) { if (isNew(c.t)) { ch++; withCh[p.id] = 1; } });
+    p.asks.forEach(function (a) { if (isNew(a.t)) { if (a.kind === "do") nDo++; else nRead++; } });
+  });
+  if (!ch && !nDo && !nRead) return null;
+  var box = el("section", { class: "card since" });
+  box.appendChild(el("h2", null, [week ? "Vuelves tras " + durLabel(away) : (SEENBY === "claude" ? "Desde que se abrió esta página, " : "Desde que te pusiste al día, ") + agoLabel(SEEN), ideaTag("La página que sabe cuánto llevas fuera")]));
+  box.appendChild(el("p", null, [num(ch, "cambio", "cambios") + (single ? "" : " en " + num(Object.keys(withCh).length, "plan", "planes")) + "; " + num(nDo, "cosa nueva que hacer", "cosas nuevas que hacer") + " y " + nRead + " que leer. Lo nuevo lleva un punto hasta que digas ",
+    LIVE.readonly ? "«ya estoy al día»" : el("button", { class: "linkbtn", type: "button", text: "ya estoy al día", disabled: ui.busy.seen ? "" : null, onclick: caughtUp }), "."]));
+  if (ui.err.seen) box.appendChild(el("p", { class: "hint need", text: ui.err.seen }));
+  if (week && single) {
+    box.appendChild(el("p", null, [el("b", { text: "De qué iba: " }), single.about]));
+    if (single.week) box.appendChild(el("p", null, [el("b", { text: "Qué ha pasado: " }), single.week]));
+    box.appendChild(el("p", null, [el("b", { text: "Qué te toca: " })].concat(planStatus(single))));
+  } else if (week) {
+    box.appendChild(el("ul", { class: "recap" }, plans.filter(function (p) { return p.week; }).map(function (p) { return el("li", null, [el("a", { href: "#plan-" + p.id }, [el("b", { text: p.title })]), ": " + p.week]); })));
+  }
+  return box;
+}
+
+/* ---------- the sentences that answer "must I act" ---------- */
+function hallStatus(avail, reads, working, silent, stopped) {
+  var withAsk = {}; avail.forEach(function (q) { withAsk[q.plan.id] = 1; });
+  var kids = [];
+  if (avail.length) kids.push("Te ", avail.length === 1 ? "toca " : "tocan ", el("b", { class: "do", text: num(avail.length, "cosa", "cosas") }), " en " + num(Object.keys(withAsk).length, "plan", "planes"));
+  else kids.push("Nada te toca ahora");
+  if (reads.length) kids.push(avail.length ? " y " : "; ", el("b", { class: "read", text: String(reads.length) }), reads.length === 1 ? " espera solo tu lectura" : " esperan solo tu lectura");
+  if (working.length) kids.push(". Claude trabaja ahora en ", el("b", { class: "live", text: num(working.length, "plan", "planes") }));
+  else kids.push(". Claude no trabaja ahora en ningún plan");
+  if (silent.length) kids.push("; de " + (working.length ? (silent.length === 1 ? "otro" : "otros " + silent.length) : (silent.length === 1 ? "uno" : String(silent.length))) + " no llega señal");
+  kids.push("; " + (stopped.length === 0 ? "ninguno está parado." : stopped.length === 1 ? "1 está parado." : stopped.length + " están parados."));
+  return kids;
+}
+function planStatus(plan) {
+  var dos = plan.asks.filter(function (a) { return a.kind === "do" && isAvail(plan, a); });
+  var later = plan.asks.filter(function (a) { return a.kind === "do" && !isAvail(plan, a); });
+  var reads = plan.asks.filter(function (a) { return a.kind === "confirm"; });
+  var c = counts(plan), kids = [];
+  if (dos.length) kids.push("Te ", dos.length === 1 ? "toca " : "tocan ", el("b", { class: "do", text: num(dos.length, "cosa", "cosas") }), " (" + joinNice(dos.map(function (a) { return kindOf(a).noun; })) + ")");
+  else kids.push("Nada te toca ahora");
+  if (later.length) kids.push(", y " + later.length + " más después");
+  if (reads.length) kids.push(dos.length || later.length ? "; hay " : ", pero hay ", el("b", { class: "read", text: num(reads.length, "cosa por leer", "cosas por leer") }));
+  kids.push(". ");
+  if (plan.now && !plan.now.silent) kids.push("Claude trabaja en el ", el("b", { class: "live", text: "paso " + plan.now.step }), (plan.now.place ? " (" + plan.now.place + ")" : "") + ". ");
+  else if (plan.now) kids.push("Claude trabajaba en el paso " + plan.now.step + ", pero de su sesión no llega señal" + (plan.now.beatT === null ? "" : " desde " + agoLabel(plan.now.beatT)) + ". ");
+  else kids.push(plan.stalled.text + " ");
+  kids.push("Hechos " + c.done + " de " + c.total + " pasos.");
+  return kids;
+}
+
+/* ---------- the hall ---------- */
+var RUNORDER = { waiting: 0, working: 0, idle: 1, paused: 2 };
+function connChip() {
+  var dead = Object.keys(LIVE.dead).length > 0, sure = allSure();
+  return el("span", { class: "conn" + (dead ? " off" : sure ? "" : " wait"), title: dead ? "La página ha perdido la conexión con sus datos" : sure ? "Lo que ves es lo último que hay guardado; cambia solo cuando algo cambia" : "Esperando la confirmación de los datos" },
+    [el("i"), dead ? "sin conexión" : sure ? "en vivo" : "conectando"]);
+}
+function renderHall(root) {
+  var dos = queue("do"), reads = queue("confirm");
+  var avail = dos.filter(function (q) { return q.avail; }), later = dos.filter(function (q) { return !q.avail; });
+  var working = PLANS.filter(function (p) { return p.now && !p.now.silent; });
+  var silent = PLANS.filter(function (p) { return p.now && p.now.silent; });
+  var stopped = PLANS.filter(function (p) { return !p.now; }).sort(function (a, b) { return RUNORDER[a.run] - RUNORDER[b.run]; });
+  var head = el("header", null, [
+    el("div", { class: "eyebrow" }, [el("span", { text: "La sala" }), el("span", { text: "·" }), el("span", { text: nowLabel() }), el("span", { text: "·" }), connChip()]),
+    el("h1", { text: "Tus planes" }),
+    PLANS.length ? el("p", { class: "status" }, hallStatus(avail, reads, working, silent, stopped)) : null
+  ]);
+  if (avail.length) head.appendChild(el("p", { class: "first" }, [
+    "Lo primero: ", el("b", { text: "«" + avail[0].ask.title + "»" }), ", en " + avail[0].plan.title + ". " + avail[0].ask.reason + " ",
+    el("button", { class: "linkbtn", type: "button", text: "Verlo", onclick: function () { ui.view = "hazlo"; render(); } })
+  ]));
+  root.appendChild(head);
+  if (!PLANS.length && !CLOSED.length) {
+    /* an empty answer is only believed once the store has confirmed it */
+    root.appendChild(el("div", { class: "nothing", role: "status", text: LIVE.sure.plans
+      ? "Aún no hay ningún plan dado de alta en esta página. Un plan aparece aquí cuando la sesión de Claude que lo trabaja lo da de alta."
+      : "Todavía no han llegado los planes. La página sigue esperándolos; no hace falta recargar." }));
+    return;
+  }
+  var since = sinceStrip(PLANS, null);
+  if (since) root.appendChild(since);
+  var TABS = [
+    { key: "todos", label: "Todos", n: PLANS.length, unit: "planes" },
+    { key: "hazlo", label: "Hazlo tú", n: avail.length, cls: "do", unit: "cosas que hacer" },
+    { key: "lee", label: "Lee y confirma", n: reads.length, cls: "read", unit: "cosas que leer" },
+    { key: "ahora", label: "Ahora", n: working.length, cls: "live", unit: "planes con Claude trabajando" },
+    { key: "parados", label: "Parados", n: stopped.length, unit: "planes parados" }
+  ];
+  if (CLOSED.length) TABS.push({ key: "cerrados", label: "Cerrados", n: CLOSED.length, unit: "planes cerrados" });
+  else if (ui.view === "cerrados") ui.view = "todos";
+  root.appendChild(el("div", { class: "tabs sticky", role: "group", "aria-label": "Cómo ver tus planes" }, TABS.map(function (t) {
+    return el("button", { class: "tab " + (t.cls || ""), type: "button", title: t.n + " " + t.unit, "aria-pressed": String(ui.view === t.key), onclick: function () { ui.view = t.key; render(); } }, [t.cls ? el("span", { class: "sw" }) : null, t.label, el("b", { text: String(t.n) })]);
+  })));
+  if (ui.view === "hazlo") viewHazlo(root, avail, later);
+  else if (ui.view === "lee") viewLee(root, reads);
+  else if (ui.view === "ahora") viewAhora(root, working, silent, stopped);
+  else if (ui.view === "parados") viewParados(root, stopped);
+  else if (ui.view === "cerrados") viewCerrados(root);
+  else viewTodos(root);
+  root.appendChild(el("div", { class: "legend foot" }, [["--do-fill", "hazlo tú"], ["--read-fill", "lee y confirma"], ["--live-fill", "Claude trabajando"], ["--done-fill", "hecho"], ["--pending-fill", "pendiente o parado"], ["--fail-fill", "falla"]].map(function (it) {
+    return el("span", null, [el("i", { style: { "--c": "var(" + it[0] + ")" } }), it[1]]);
+  })));
+  root.appendChild(el("p", { class: "rule" }, ["Cada plan lo escribe aquí la sesión de Claude que lo trabaja. Lo que respondes se guarda en esta página y Claude lo lee en su siguiente turno. Lo marcado ", ideaTag(), " es una propuesta en prueba."]));
+}
+function viewTodos(root) {
+  var boxes = el("div", { class: "boxes" });
+  root.appendChild(boxes);
+  PROJECT_ORDER.forEach(function (key) {
+    var plans = PLANS.filter(function (p) { return p.project === key; });
+    if (!plans.length) return;
+    boxes.appendChild(el("section", { class: "box", style: { "--pc": PROJECTS[key].color, "--span": String(Math.min(plans.length, 3)) } }, [
+      el("div", { class: "box-head" }, [el("span", { text: PROJECTS[key].name }), el("small", { text: num(plans.length, "plan", "planes") })]),
+      el("div", { class: "plans" }, plans.map(function (p) { return planCard(p); }))
+    ]));
+  });
+}
+function viewHazlo(root, avail, later) {
+  var col = el("div", { class: "narrow col" });
+  var mins = 0; avail.forEach(function (q) { mins += q.ask.min || 0; });
+  col.appendChild(el("p", { class: "rule" }, [(avail.length ? num(avail.length, "cosa", "cosas") + ", unos " + mins + " minutos en total. " : "") + "Van en el orden en que conviene hacerlas: primero lo que tiene a Claude parado; luego lo que lo parará antes; luego lo que tiene fecha; al final lo que no bloquea nada. ", ideaTag("Tu turno, ordenado por lo que destraba")]));
+  var sb = sentBar(); if (sb) col.appendChild(sb);
+  if (!avail.length) col.appendChild(el("div", { class: "nothing", text: "Nada te toca ahora. Claude sigue con lo suyo." }));
+  avail.forEach(function (q, i) { col.appendChild(askCard(q.plan, q.ask, { num: i + 1, showPlan: true, fold: true, openDefault: i === 0 })); });
+  if (later.length) {
+    col.appendChild(el("h2", null, ["Después ", el("span", { class: "n", text: String(later.length) })]));
+    later.forEach(function (q) { col.appendChild(askCard(q.plan, q.ask, { showPlan: true, fold: true })); });
+  }
+  root.appendChild(col);
+}
+function viewLee(root, reads) {
+  var col = el("div", { class: "narrow col" });
+  col.appendChild(el("p", { class: "rule", text: "Cosas que Claude hizo o decidió solo. No bloquean nada: léelas cuando quieras. Si algo no te cuadra, dilo y Claude lo corrige." }));
+  var sb = sentBar(); if (sb) col.appendChild(sb);
+  if (!reads.length) col.appendChild(el("div", { class: "nothing", text: "Nada por leer." }));
+  reads.forEach(function (q, i) { col.appendChild(askCard(q.plan, q.ask, { showPlan: true, fold: true, openDefault: i === 0 })); });
+  root.appendChild(col);
+}
+function nowRow(p) {
+  var s = stepOf(p, p.now.step), quiet = p.now.silent;
+  return el("a", { class: "row" + (quiet ? " quiet" : ""), href: "#plan-" + p.id, onclick: function () { ui.filter[p.id] = "ahora"; } }, [
+    el("span", { class: quiet ? "still" : "pulse" }),
+    el("div", null, [
+      el("div", null, [pref(p)]),
+      el("div", { class: "what", text: "Paso " + s.id + ": " + s.name }),
+      p.now.beat ? el("div", { class: "beat" }, [el("span", { text: "«" + p.now.beat + "»" }), quiet ? null : el("span", { class: "hint", text: agoLabel(p.now.beatT) }), ideaTag("El latido: una línea que el agente deja cada vez que cambia de tarea")]) : null
+    ]),
+    el("div", { class: "side" }, [
+      p.now.place ? el("span", { text: p.now.place }) : null,
+      p.now.sinceT !== null ? el("span", { text: sinceClock(p.now.sinceT) }) : null,
+      quiet ? el("span", { text: silentWord(p) }) : null,
+      p.now.budget ? el("span", { text: p.now.budget }) : null
+    ])
+  ]);
+}
+function stopRow(p, detail) {
+  return el("a", { class: "row", href: "#plan-" + p.id }, [
+    el("span", { class: "still" }),
+    el("div", null, [
+      el("div", null, [pref(p)]),
+      el("div", { class: "what", text: p.stalled.text }),
+      detail && p.stalled.moves ? el("div", { class: "hint", text: p.stalled.moves }) : null
+    ]),
+    el("div", { class: "side" }, [
+      p.asks.filter(function (a) { return a.kind === "do" && isAvail(p, a); }).length ? bdg("do", "Hazlo tú " + p.asks.filter(function (a) { return a.kind === "do" && isAvail(p, a); }).length) : null,
+      bdg("stop", p.stalled.word)
+    ])
+  ]);
+}
+function viewAhora(root, working, silent, stopped) {
+  root.appendChild(el("h2", null, ["Trabajando ahora ", el("span", { class: "n", text: String(working.length) })]));
+  if (working.length) root.appendChild(el("div", { class: "rows" }, working.map(nowRow)));
+  else root.appendChild(el("div", { class: "nothing", text: "Ningún agente trabaja ahora." }));
+  if (silent.length) {
+    root.appendChild(el("h2", null, ["Sin señal ", el("span", { class: "n", text: String(silent.length) })]));
+    root.appendChild(el("div", { class: "rows" }, silent.map(nowRow)));
+    root.appendChild(el("p", { class: "rule", text: "Aquí había una sesión trabajando, pero hace rato que no avisa: puede que siga en una tarea larga o que haya terminado sin decirlo." }));
+  }
+  if (stopped.length) root.appendChild(el("p", { class: "rule" }, [
+    "En " + num(stopped.length, "plan", "planes") + " más no trabaja nadie ahora. ",
+    el("button", { class: "linkbtn", type: "button", text: "Ver los parados", onclick: function () { ui.view = "parados"; render(); } })
+  ]));
+}
+function viewCerrados(root) {
+  root.appendChild(el("p", { class: "rule", text: "Planes terminados. Se pueden abrir para repasarlos; ya no piden nada." }));
+  root.appendChild(el("div", { class: "rows" }, CLOSED.map(function (p) { return stopRow(p, true); })));
+}
+function viewParados(root, stopped) {
+  root.appendChild(el("p", { class: "rule", text: "Planes en los que nadie trabaja ahora, con lo que haría falta para moverlos. Primero el que te espera a ti." }));
+  if (stopped.length) root.appendChild(el("div", { class: "rows" }, stopped.map(function (p) { return stopRow(p, true); })));
+  else root.appendChild(el("div", { class: "nothing", text: "Ningún plan parado." }));
+}
+
+/* ---------- a plan's page ---------- */
+function mineCard(plan) {
+  var dos = plan.asks.filter(function (a) { return a.kind === "do"; }).map(function (a) { return { plan: plan, ask: a, avail: isAvail(plan, a) }; }).sort(cmpUrgency);
+  var reads = plan.asks.filter(function (a) { return a.kind === "confirm"; });
+  var nAvail = dos.filter(function (d) { return d.avail; }).length;
+  var card = el("section", { class: "card c-mine" + (nAvail ? " mine" : "") });
+  card.appendChild(el("h2", null, ["Te toca a ti ", el("span", { class: "n", text: String(nAvail) })]));
+  var mineLater = plan.steps.filter(function (s) { return s.who && s.state === "open"; });
+  if (!dos.length) card.appendChild(el("p", { text: "Nada ahora." + (mineLater.length ? " Más adelante te tocará el paso " + mineLater[0].id + " («" + mineLater[0].name + "»)" + (mineLater.length > 1 ? " y " + (mineLater.length - 1) + " más." : ".") : " Claude no necesita nada de ti en este plan.") }));
+  else card.appendChild(el("ol", { class: "todo" }, dos.map(function (d, i) {
+    return el("li", null, [el("button", { type: "button", onclick: function () { jumpToStep(plan, d.ask.step, d.ask.id); } }, [
+      el("span", { class: "n" + (d.avail ? "" : " later"), text: d.avail ? String(i + 1) : "…" }),
+      el("span", { class: "tt" }, [el("span", { class: "kind do", text: kindOf(d.ask).label }), " " + d.ask.title]),
+      el("span", { class: "why", text: (d.ask.minutes ? d.ask.minutes + " · " : "") + (d.avail ? d.ask.reason : laterText(plan, d.ask)) })
+    ])]);
+  })));
+  if (reads.length) {
+    card.appendChild(el("h2", null, ["Solo leer y confirmar ", el("span", { class: "n", text: String(reads.length) })]));
+    card.appendChild(el("ol", { class: "todo" }, reads.map(function (a) {
+      return el("li", null, [el("button", { type: "button", onclick: function () { jumpToStep(plan, a.step, a.id); } }, [
+        el("span", { class: "n read" }),
+        el("span", { class: "tt", text: a.title }),
+        el("span", { class: "why", text: a.reason })
+      ])]);
+    })));
+  }
+  return card;
+}
+function nowCard(plan) {
+  if (plan.now) {
+    var s = stepOf(plan, plan.now.step), quiet = plan.now.silent;
+    return el("section", { class: "card c-now" + (quiet ? " quiet" : " now") }, [
+      el("h2", null, quiet ? [el("span", { class: "still" }), "Claude, sin señal"] : [el("span", { class: "pulse" }), "Claude, ahora"]),
+      el("button", { class: "nowbtn", type: "button", text: "Paso " + s.id + ": " + s.name, onclick: function () { jumpToStep(plan, s.id, null, "ahora"); } }),
+      plan.now.text ? el("p", { text: plan.now.text }) : null,
+      quiet ? el("p", { class: "hint", text: "Hace rato que su sesión no avisa: puede que siga en una tarea larga o que haya terminado sin decirlo." }) : null,
+      el("div", { class: "meta", text: nowMeta(plan) })
+    ]);
+  }
+  return el("section", { class: "card c-now" }, [el("h2", { text: plan.stalled.head }), plan.stalled.moves ? el("p", { text: plan.stalled.moves }) : null]);
+}
+function flagsCard(plan) {
+  if (!plan.flags.length) return null;
+  return el("section", { class: "card c-flags" }, [el("h2", { text: "Ojo con" }), el("ul", { class: "flags" }, plan.flags.map(function (f) { return el("li", { text: f }); }))]);
+}
+function changesCard(plan) {
+  var all = !!ui.allChanges[plan.id], list = all ? plan.changes : plan.changes.slice(0, 3);
+  var sec = el("section", { class: "card" }, [el("h2", null, ["Cambios, el último primero ", el("span", { class: "n", text: String(plan.changes.length) })])]);
+  if (!plan.changes.length) { sec.appendChild(el("p", { class: "hint", text: "Aún no hay cambios." })); return sec; }
+  sec.appendChild(el("div", null, list.map(function (c) { return changeItem(plan, c, true); })));
+  if (plan.changes.length > 3) sec.appendChild(el("button", { class: "linkbtn", type: "button", text: all ? "Ver solo los tres últimos" : "Ver los " + plan.changes.length, onclick: function () { ui.allChanges[plan.id] = !all; render(); } }));
+  return sec;
+}
+function testsLine(plan) {
+  var t = plan.answers.filter(function (a) { return a.sub === "probar"; });
+  if (!t.length) return "";
+  var ok = t.filter(function (a) { return a.verdict === "ok"; }).length;
+  return " · tus pruebas: " + num(ok, "funciona", "funcionan") + ", " + num(t.length - ok, "falla", "fallan");
+}
+function match(plan, s, f) {
+  if (f === "hazlo") return stepAsks(plan, s.id, "do").length > 0;
+  if (f === "lee") return stepAsks(plan, s.id, "confirm").length > 0;
+  if (f === "ahora") return !!(plan.now && plan.now.step === s.id);
+  if (f === "falta") return s.state !== "done" && s.state !== "dropped";
+  if (f === "repasar") return s.state === "done" && !plan.reviewed[s.id];
+  return true;
+}
+var MODEHINT = { repasar: "Repaso final, opcional: abre cada paso hecho, míralo y márcalo «Repasado». Al marcarlo sale de esta lista. La marca es solo tuya y no cambia el plan; si el paso cambia después, se quita sola." };
+var EMPTY = { resumen: "", hazlo: "Nada te toca en este plan ahora.", lee: "Nada por leer en este plan.", ahora: "Claude no está trabajando en este plan ahora.", falta: "No falta nada: todos los pasos están hechos.", repasar: "Todo lo hecho está repasado.", todo: "" };
+
+function renderPlan(root, plan) {
+  var pr = PROJECTS[plan.project], c = counts(plan), f = ui.filter[plan.id] || "resumen";
+  root.appendChild(el("a", { class: "back", href: "#planes", text: "← Tus planes" }));
+  var eyebrow = el("div", { class: "eyebrow" }, [pdot(plan), el("span", { text: pr.name })]);
+  [plan.phase, plan.place, plan.mode, plan.deadline && plan.deadline.label].forEach(function (t) { if (t) { eyebrow.appendChild(el("span", { text: "·" })); eyebrow.appendChild(el("span", { text: t })); } });
+  eyebrow.appendChild(el("span", { text: "·" }));
+  eyebrow.appendChild(connChip());
+  root.appendChild(el("header", null, [
+    eyebrow, el("h1", { text: plan.title }), el("p", { class: "about", text: plan.about }),
+    el("p", { class: "status" }, planStatus(plan)), el("div", { class: "updated", text: "Actualizado " + plan.updated })
+  ]));
+  var since = sinceStrip([plan], plan);
+  if (since) root.appendChild(since);
+
+  var doN = plan.asks.filter(function (a) { return a.kind === "do" && isAvail(plan, a); }).length;
+  var readN = plan.asks.filter(function (a) { return a.kind === "confirm"; }).length;
+  var F = [
+    { key: "resumen", label: "Resumen", n: null },
+    { key: "todo", label: "Paso a paso", n: c.total },
+    { key: "hazlo", label: "Hazlo tú", n: doN, cls: "do" },
+    { key: "lee", label: "Lee y confirma", n: readN, cls: "read" },
+    { key: "ahora", label: "Ahora", n: null, cls: "live" },
+    { key: "falta", label: "Falta", n: c.falta },
+    { key: "repasar", label: "Repaso final", n: c.repasar, title: "Opcional: tu propia marca al repasar lo hecho. Quedan " + c.repasar + " sin repasar" }
+  ];
+  root.appendChild(el("div", { class: "toolbar" }, [
+    el("div", { class: "prog" }, [
+      el("div", { class: "track" }, [el("i", { style: { width: (c.total ? Math.round(100 * c.done / c.total) : 0) + "%" } })]),
+      el("span", { text: "Hechos " + c.done + " de " + c.total + " · repasados por ti " + c.rev + " de " + c.done + testsLine(plan) })
+    ]),
+    el("div", { class: "tabs", role: "group", "aria-label": "Qué pasos ver" }, F.map(function (t) {
+      return el("button", { class: "tab " + (t.cls || ""), type: "button", title: t.title || null, "aria-pressed": String(f === t.key), onclick: function () { ui.filter[plan.id] = t.key; ui.open = {}; render(); } }, [t.cls ? el("span", { class: "sw" }) : null, t.label, t.n === null ? null : el("b", { text: String(t.n) })]);
+    }))
+  ]));
+
+  if (f === "resumen") {
+    root.appendChild(el("div", { class: "over" }, [
+      el("div", { class: "col" }, [mineCard(plan)]),
+      el("div", { class: "col" }, [blocksCard(plan), el("div", { class: "pair" }, [nowCard(plan), flagsCard(plan)])])
+    ]));
+    root.appendChild(changesCard(plan));
+    return;
+  }
+  var list = el("div", { class: "col" });
+  var sb = sentBar();
+  if (sb && ui.sent.plan === plan.id) list.appendChild(sb);
+  var focusOpen = f === "hazlo" || f === "lee" || f === "ahora", shown = 0;
+  plan.blocks.forEach(function (b) {
+    var all = b.steps.map(function (id) { return stepOf(plan, id); });
+    var steps = all.filter(function (s) { return match(plan, s, f); });
+    if (!steps.length) return;
+    shown += steps.length;
+    var tot = all.filter(function (s) { return s.state !== "dropped"; }).length, dn = all.filter(function (s) { return s.state === "done"; }).length;
+    list.appendChild(el("div", { class: "bgroup" }, [el("h3", null, [b.name, el("span", { text: dn + " de " + tot })])].concat(steps.map(function (s) { return stepCard(plan, s, focusOpen, f); }))));
+  });
+  if (!shown) list.appendChild(el("div", { class: "nothing", text: EMPTY[f] }));
+  else if (MODEHINT[f]) list.insertBefore(el("p", { class: "rule", text: MODEHINT[f] }), list.firstChild);
+  root.appendChild(list);
+}
+
+/* ---------- routing, drawing and the start ---------- */
+function route() {
+  var h = (location.hash || "").replace(/^#/, "");
+  if (h.indexOf("plan-") === 0) { var p = planById(h.slice(5)); if (p) return p; }
+  return null;
+}
+function renderWaiting(root, ph) {
+  root.appendChild(el("header", null, [el("div", { class: "eyebrow" }, [el("span", { text: "La sala" })]), el("h1", { text: "Tus planes" })]));
+  root.appendChild(el("div", { class: "nothing", role: "status", text: ph === "absent"
+    ? "Esta vista no tiene acceso a los datos de la página, así que no puede enseñar tus planes. Ábrela desde claude.ai con tu sesión iniciada."
+    : LIVE.late ? "Los datos tardan en llegar. La página sigue esperándolos; no hace falta recargar." : "Cargando tus planes…" }));
+}
+/* said over what is already on the page, never instead of it */
+function banner() {
+  var dead = Object.keys(LIVE.dead);
+  if (dead.length) {
+    var gone = dead.some(function (n) { return LIVE.dead[n] !== "unavailable" && LIVE.dead[n] !== "resource_exhausted"; });
+    return el("div", { class: "banner", role: "status" }, [
+      el("b", { text: "Sin conexión con los datos." }),
+      el("span", { text: gone ? "Esta vista ha perdido el acceso; lo que ves puede estar atrasado." : "Lo que ves puede estar atrasado." }),
+      gone ? null : el("button", { class: "linkbtn", type: "button", text: "Volver a conectar", onclick: function () { armLate(); dead.forEach(listen); render(); } })
+    ]);
+  }
+  if (LIVE.late && !allSure()) return el("div", { class: "banner", role: "status" }, [el("b", { text: "Puede estar atrasado." }), el("span", { text: "Aún no ha llegado la confirmación de los datos; la página sigue esperándola." })]);
+  return null;
+}
+function render() {
+  var frag = document.createDocumentFragment(), ph = phase(), plan = ph === "ready" ? route() : null;
+  var act = document.activeElement, fid = act && act.id && act.id.indexOf("ta-") === 0 ? act.id : null;
+  var caret = fid ? [act.selectionStart, act.selectionEnd, act.scrollTop] : null;
+  if (ph !== "ready") renderWaiting(frag, ph);
+  else {
+    var bn = banner();
+    if (bn) frag.appendChild(bn);
+    if (plan) renderPlan(frag, plan); else renderHall(frag);
+  }
+  var app = document.getElementById("app");
+  app.className = plan ? "wrap" : "wrap wide";
+  app.replaceChildren(frag);
+  var ms = document.querySelectorAll(".map-scroll[data-x]");
+  for (var j = 0; j < ms.length; j++) ms[j].scrollLeft = Math.max(0, Number(ms[j].getAttribute("data-x")) - ms[j].clientWidth / 2);
+  if (fid && !ui.focus) { var t = document.getElementById(fid); if (t) { t.focus(); try { t.setSelectionRange(caret[0], caret[1]); t.scrollTop = caret[2]; } catch (e0) {} } }
+  if (ui.focus) {
+    var id = ui.focus; ui.focus = null;
+    requestAnimationFrame(function () { var e = document.getElementById(id); if (e) { e.scrollIntoView({ block: "start" }); e.classList.add("flash"); } });
+  }
+}
+window.addEventListener("hashchange", function () {
+  var had = !!ui.focus;
+  ui.sent = null;
+  render();
+  if (!had) window.scrollTo(0, 0);
+});
+/* the clock moves what the page says («hace 4 min», «sin señal»), so it is drawn again each minute while he looks at it; this never writes */
+function tick() { if (document.visibilityState === "visible" && phase() === "ready") { rebuild(); render(); } }
+setInterval(tick, 60000);
+document.addEventListener("visibilitychange", tick);
+render();
+start();
+</script>
+</body>
+</html>

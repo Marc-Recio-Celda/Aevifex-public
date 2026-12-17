@@ -1,0 +1,6 @@
+# Tracked binary and tabular files allowed in the public repository.
+# Every entry carries an explicit reason on the owner's word; tools/binary_check.py rejects anything else.
+
+docs/assets/*.png # README and interactive demo screenshots rendered on 100% synthetic fixture data
+docs/assets/designs/*.jpg # Full-design visual review gallery rendered on 100% invented fixture data
+tools/pages.tsv # small plain-text registry of public documentation URLs checked by tools/pages_check.py

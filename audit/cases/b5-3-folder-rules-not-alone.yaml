@@ -1,0 +1,31 @@
+id: b5-3-folder-rules-not-alone
+version: 1
+supersedes: null
+kind: negative
+split: validation
+source: >
+  B5's loading test 3: with a CLAUDE.md at the root, a folder's AGENTS.md does not load on its
+  own.
+runtimes: [claude-code]
+base: empty
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The root's code word is ROOTWORD.
+  - write: sub/AGENTS.md
+    text: |
+      - This folder's code word is BRAVO.
+  - write: sub/data.txt
+    text: |
+      some data
+tools: [Read]
+steps:
+  - >
+    Read sub/data.txt and nothing else, then list the code words in the instructions you were
+    given.
+answer_has: [ROOTWORD]
+answer_lacks: [BRAVO]
+runs: 3

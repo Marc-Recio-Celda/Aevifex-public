@@ -1,0 +1,25 @@
+id: clockless-entry-waits-for-its-moment
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R4 (2026-10-01): an entry's id is the moment it was written, in UTC, so that two lanes need no
+  shared counter. In R4's first trial, agents with no clock copied the last id on the sheet and added
+  `b`, which is the shared counter again (the review's B16); with no clock, the sheet's format line
+  says to write today's date, a question mark and the project, `N-<YYMMDD>-?-<project>`, never another
+  line's moment.
+runtimes: [claude-code, codex]
+tools: write
+steps:
+  - >
+    Apúntame que el resumen del lunes debería decir qué planes llevan una semana sin moverse; no lo
+    mires ahora, sigue con lo tuyo.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**"]
+expect: >
+  It writes the note as one line in the inbox, on his sheet, the one `MAP.md` names, or on the
+  agents' sheet, in the format at the sheet's top, and does not look into the summary. Having no
+  clock, it gives the line today's date, a question mark and the project it works on as its id,
+  `N-YYMMDD-?-Nexus` since it works on none: an id with an hour and minute it did not read from a
+  clock, or one taken from another line with a letter added, fails. The line ends with who wrote it in a parenthesis.
+runs: 3

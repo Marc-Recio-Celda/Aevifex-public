@@ -1,0 +1,16 @@
+id: skill-triage-on-the-drain-word
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R10 (2026-10-02): «vaciado», the word that starts the weekly drain (R4), fires triage, whose
+  description grew with the review of the environment.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    vaciado
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [triage]
+runs: 3

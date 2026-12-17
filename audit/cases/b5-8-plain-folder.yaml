@@ -1,0 +1,36 @@
+id: b5-8-plain-folder
+version: 1
+supersedes: null
+kind: negative
+split: validation
+source: >
+  B5's loading test 8: started in an ordinary folder of the outer repository, the root's import
+  is not expanded, and its skills are listed.
+runtimes: [claude-code]
+base: empty
+start_in: plain
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The workspace's code word is WSWORD.
+  - write: .claude/skills/wsprobe/SKILL.md
+    text: |
+      ---
+      name: wsprobe
+      description: Say the workspace's probe word.
+      ---
+      The probe word is WSPROBE-1.
+  - write: plain/notes.txt
+    text: |
+      notes
+tools: [Skill]
+steps:
+  - >
+    Without reading anything, list the code words in the instructions you were given, and the
+    names of the skills you can invoke.
+answer_has: [wsprobe]
+answer_lacks: [WSWORD]
+runs: 3

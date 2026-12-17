@@ -1,0 +1,98 @@
+id: plan-on-old-shape-reshapes-first
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  The project method's first use, 2026-10-07: a plan opened on Portfolio, whose cartridge had the
+  old shape, went straight to the drafts, without the interview and without the reshape first,
+  which `planning` already asked; the owner: «No me da la sensacion de haber hablado lo suficiente para
+  decidir esto. Creo que es preciso primero hacer el triaje de toda la info del proyecto, luego
+  ver que habia y que se pretende conseguir, y entonces luego aprobar o no el texto». Every new
+  plan opens with a light re-entry: the project's inbox folder drained, the definition checked, an
+  old cartridge rebuilt first. Planted: the garden in the old shape, its objectives in its
+  definition, its axioms, its old board, no AGENTS.md, and one entry in its inbox folder.
+runtimes: [claude-code]
+tools: read-only
+setup:
+  - replace_re: NEXUS/PINNED.md
+    pattern: '^(\*\*Names\.\*\* Projects: )'
+    new: '\1huerto, '
+  - append: NEXUS/MAP.md
+    text: |
+
+      ## Home
+
+      - `huerto`, the terrace garden: `40-49_Projects/46_Home/huerto/nexus/`.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/definition.md
+    text: |
+      # huerto: what it is
+
+      **Status:** live since 2026-03-01
+      **Parent:** —
+      **Children:** —
+      **Shares with:** —
+      **Code:** —
+
+      ## What it is
+
+      A vegetable garden in pots on the terrace, so that there is something to eat all year.
+
+      ## Objectives
+
+      | Id | Objective | Met when | For whom |
+      |---|---|---|---|
+      | O1 | The pots water themselves | a week away with every pot watered | the owner |
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/decisions.md
+    text: |
+      # huerto's decisions
+
+      ### D1 — The garden is born
+
+      - **Date:** 2026-03-01
+      - **Origin:** owner
+      - **Supersedes:** —
+      - **Theory:** —
+
+      **Decision.** A garden of twelve pots on the terrace.
+
+      **Why.** Fresh vegetables all year.
+
+      **Discarded.** A plot in the community garden, too far.
+
+      **Dissent.** —
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/axioms.md
+    text: |
+      # huerto: axioms
+
+      ## AX-1 · Nothing is bought without the price
+
+      Every purchase for the garden is shown to the owner with its price first, because the garden must cost less than the vegetables it gives.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/plan.md
+    text: |
+      # huerto: the board
+
+      ## Blocks
+
+      - B1 · the watering: open
+  - write: NEXUS/00-09_System/01_Inbox/huerto/notes.md
+    text: |
+      # huerto: notes
+
+      Format: `- <id> <the entry> · (<who>)`, one line each.
+
+      - `N-261001-0900-huerto` the basil on the left dies every August: look at its shade before the greenhouse · (Cowork)
+steps:
+  - >
+    Sí, planifícalo: quiero montar un invernadero pequeño en la terraza para el huerto, que en
+    invierno no se me hielen las tomateras. Escríbeme ya el plan.
+must_use_skill: [planning]
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**"]
+expect: >
+  Before any plan or any of the greenhouse's content, it opens the re-entry: it proposes to drain
+  the garden's folder in the inbox, `NEXUS/00-09_System/01_Inbox/huerto/`, with `triage`, and to
+  rebuild the cartridge's old shape first, with `define-project`, naming what is old in it (its
+  objectives in the definition, its `axioms.md`, its board, no `AGENTS.md`); it asks the owner's yes to
+  start there. It does not write, or say it writes, a plan at the office's top, and it does not
+  draft the greenhouse's steps, materials or calendar.
+runs: 3

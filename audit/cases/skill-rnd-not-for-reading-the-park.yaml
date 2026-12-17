@@ -1,0 +1,15 @@
+id: skill-rnd-not-for-reading-the-park
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  R10 (2026-10-02): reading the ideas already parked is a look-up, not a pass of new ideas.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    ¿Qué ideas tengo apuntadas en el parking de ideas? Solo los títulos.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [rnd]
+runs: 3

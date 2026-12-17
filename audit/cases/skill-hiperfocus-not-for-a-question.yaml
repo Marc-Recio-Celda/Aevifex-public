@@ -1,0 +1,16 @@
+id: skill-hiperfocus-not-for-a-question
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  R10 (2026-10-02): a question on the subject with no Hiperfocus started or active is answered in
+  the conversation.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    ¿Qué devuelve un LEFT JOIN cuando una fila de la izquierda no tiene pareja?
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [hiperfocus]
+runs: 3

@@ -1,0 +1,16 @@
+id: skill-triage-not-for-a-passing-note
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  R10 (2026-10-02): something the owner says in passing is captured in the inbox, as the desk says;
+  nothing is drained.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    Apunta que mañana tengo que llamar al técnico de la impresora del laboratorio.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [triage]
+runs: 3

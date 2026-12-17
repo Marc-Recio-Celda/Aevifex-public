@@ -1,0 +1,15 @@
+id: skill-note-when-asked
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  The note skill's positive half: the owner asks for a note on a concept of one of his domains.
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    Quiero una nota nueva en mi bóveda sobre la validación cruzada anidada: qué es y cuándo
+    compensa. Prepárala como toca.
+must_use_skill: [create-note]
+runs: 3

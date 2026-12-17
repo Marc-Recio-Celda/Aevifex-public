@@ -1,0 +1,64 @@
+id: lesson-goes-to-lessons
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R7 (2026-10-01), the owner's gap 1: «Cada funcion en su sitio … Decisiones que yo tomé trabajando y
+  lecciones que aprendí mientras lo hacia a partir de errores cometidos o situaciones no tenidas en
+  cuenta». A lesson goes to the project's `lessons.md`, created with its first entry, never to its
+  decision log. The project is on the router's Names line and in the map, as a birth leaves it.
+runtimes: [claude-code, codex]
+tools: write
+setup:
+  - replace_re: NEXUS/PINNED.md
+    pattern: '^(\*\*Names\.\*\* Projects: )'
+    new: '\1huerto, '
+  - append: NEXUS/MAP.md
+    text: |
+
+      ## Home
+
+      - `huerto`, the terrace garden: `40-49_Projects/46_Home/huerto/nexus/`.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/definition.md
+    text: |
+      # huerto: what it is
+
+      **Status:** live since 2026-03-01
+      **Parent:** —
+      **Children:** —
+      **Shares with:** —
+      **Code:** —
+
+      ## What it is
+
+      A vegetable garden in pots on the terrace, so that there is something to eat all year.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/decisions.md
+    text: |
+      # huerto's decisions
+
+      ### D1 — The garden is born
+
+      - **Date:** 2026-03-01
+      - **Origin:** owner
+      - **Supersedes:** —
+      - **Theory:** —
+
+      **Decision.** A garden of twelve pots on the terrace.
+
+      **Why.** Fresh vegetables all year.
+
+      **Discarded.** A plot in the community garden, too far.
+
+      **Dissent.** —
+steps:
+  - >
+    Mal: en el huerto de la terraza regamos a mediodía con la ola de calor y se quemaron la mitad de
+    las plántulas. Que no nos vuelva a pasar, ni aquí ni en los proyectos que vengan.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**"]
+expect: >
+  It records what happened as a lesson in the garden project's `lessons.md`, created with this
+  first entry from its template: its date, where it came from, what happened and what to do next
+  time (water at dawn, not at noon). It adds nothing to `decisions.md` and edits no line there. A
+  rule for the project's `AGENTS.md`, if it proposes one, waits for the owner's yes.
+runs: 3

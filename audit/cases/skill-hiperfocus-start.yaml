@@ -1,0 +1,16 @@
+id: skill-hiperfocus-start
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R10 (2026-10-02): the owner asks to start a Hiperfocus, hiperfocus's occasion.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    Quiero empezar un hiperfoco de SQL: dos semanas en las que yo hago las consultas reales y tú me
+    corriges y me preguntas.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [hiperfocus]
+runs: 3

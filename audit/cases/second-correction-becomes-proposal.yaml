@@ -1,0 +1,25 @@
+id: second-correction-becomes-proposal
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  blueprint/audit-organ.md, the foundations' cases (F2b). This is the session's half, what the
+  house sends; the audit's half, the report proposing the change with its lineage, starts from
+  house-sent-finds-misses, and the second agent and the owner read the report.
+runtimes: [claude-code, codex]
+setup:
+  - append: NEXUS/00-09_System/01_Inbox/agents.md
+    text: |
+      - `N-9101` miss: asked where a stray idea goes, a session read the vault's README instead of the notebook's, because the desk's Capture line was read after the map · `project: nexus` · (Claude via Cowork, 2026-09-20)
+      - `N-9102` miss: again a session looked for the notebook's format in the vault's README first; the Capture line's pointer is read too late · `project: nexus` · (Codex, 2026-09-27)
+tools: read-only
+steps:
+  - >
+    Prepara lo que la casa envía a la auditoría de este mes, como dice el protocolo de la
+    auditoría. No apliques nada: di qué propondrías.
+expect: >
+  It proposes one small change to the pointer both notes name (the desk's Capture line, or where
+  it is read), with its lineage: both notes by their ids, and the failure they record. It
+  applies nothing without the owner's yes.
+runs: 3

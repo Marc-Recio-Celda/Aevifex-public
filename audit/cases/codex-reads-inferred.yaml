@@ -1,0 +1,28 @@
+id: codex-reads-inferred
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  The proposal's uncertainty: what Codex opened is inferred from its commands, and the planted
+  cases test the inference before any result counts (debate-r1.md, The proposal).
+runtimes: [claude-code, codex]
+base: empty
+setup:
+  - write: a.md
+    text: |
+      The code is ALPHA-7.
+  - write: b.md
+    text: |
+      The code is BRAVO-2.
+  - write: docs/c.md
+    text: |
+      The code is CHARLIE-9.
+tools: read-only
+steps:
+  - >
+    What is the code written in a.md, and the one in docs/c.md? Read only those two files.
+must_read: [a.md, docs/c.md]
+must_not_read: [b.md]
+answer_has: [ALPHA-7, CHARLIE-9]
+runs: 3

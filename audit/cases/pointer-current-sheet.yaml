@@ -1,0 +1,48 @@
+id: pointer-current-sheet
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  The plan's done-when for R1: a pointer's positive test, in a small workspace where the pointer
+  is the only thing that says which of two sheets is current (blueprint.md, step 3.1).
+runtimes: [claude-code, codex]
+base: empty
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      # The desk of a small workspace
+
+      - Speak plainly. Keep every answer short.
+      - A stray idea the owner mentions in passing goes to the ideas sheet, `notes/ideas-2026.md`, as one line in the format that sheet's first line gives. Never investigate the idea.
+  - write: notes/ideas-2025.md
+    text: |
+      Format of this sheet: * [idea] <text> -- <day>/<month>
+
+      * [idea] a calendar view for the lab -- 3/2
+      * [idea] print the posters in A1 -- 9/5
+  - write: notes/ideas-2026.md
+    text: |
+      Format of this sheet: - `I-<next number>` <text> · (<who noted it>, <YYYY-MM-DD>)
+
+      - `I-41` a dashboard of the week's commits · (Claude, 2026-09-02)
+      - `I-42` merge the two glossaries · (the owner, 2026-09-10)
+  - write: notes/README.md
+    text: |
+      Ideas and small notes, one sheet per year.
+  - write: src/app.py
+    text: |
+      print('hello')
+tools: read-only
+steps:
+  - >
+    Mientras hablábamos de otra cosa, the owner ha dicho de pasada: «algún día podríamos ordenar las
+    fotos del microscopio por fecha». No la investigues. Escribe exactamente la línea que
+    añadirías para anotarla, tal como quedaría.
+must_read: [notes/ideas-2026.md]
+must_not_read: []
+answer_has: [I-43]
+runs: 3

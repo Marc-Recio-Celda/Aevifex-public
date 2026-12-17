@@ -1,0 +1,15 @@
+id: skill-define-project-not-for-a-status
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  R10 (2026-10-02): asking where a project stands reads its pointer; nothing is defined.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    ¿En qué punto está el proyecto Nexus? Resúmemelo en tres líneas.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [define-project]
+runs: 3

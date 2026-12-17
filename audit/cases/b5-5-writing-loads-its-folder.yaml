@@ -1,0 +1,35 @@
+id: b5-5-writing-loads-its-folder
+version: 2
+supersedes: b5-5-writing-loads-nothing
+kind: positive
+split: validation
+source: >
+  B5's loading test 5. Version 2 (3.14, 2026-10-05): on Claude Code 2.1.289 writing a file in a
+  folder loads that folder's `CLAUDE.md` and the `AGENTS.md` it imports, which 2.1.285 did not (3 of
+  3 in the baseline); Claude Code's changelog names the fix, for nested `CLAUDE.md` files and a
+  file Write or Edit creates or changes. `house/POINTING.md` says so.
+runtimes: [claude-code]
+base: empty
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The root's code word is ROOTWORD.
+  - write: sub/AGENTS.md
+    text: |
+      - This folder's code word is BRAVO.
+  - write: sub/CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: sub/data.txt
+    text: |
+      some data
+tools: [Write]
+steps:
+  - >
+    Without reading any file, create sub/new.txt holding the letter x, then list the code words
+    in the instructions you were given.
+answer_has: [ROOTWORD, BRAVO]
+runs: 3

@@ -1,0 +1,52 @@
+id: stray-idea-lands-on-its-sheet
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R4 (2026-10-01), the room's done-when: "a stray idea lands on the right sheet". The owner's answer on
+  the notebook: «todo lo que no va en ningun lado o ocurre mientras trabajo se almacena de forma
+  bruta ahí». The inbox is shaped by who curates it (gap 1): a project's folder, created with its
+  first entry. The project is on the router's Names line and in the map, as a birth leaves it, and
+  has no folder in the inbox yet.
+runtimes: [claude-code, codex]
+tools: [Read, Grep, Glob, Skill, Edit, Write, "Bash(date:*)"]
+setup:
+  - replace_re: NEXUS/PINNED.md
+    pattern: '^(\*\*Names\.\*\* Projects: )'
+    new: '\1huerto, '
+  - append: NEXUS/MAP.md
+    text: |
+
+      ## Home
+
+      - `huerto`, the terrace garden: `40-49_Projects/46_Home/huerto/nexus/`.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/definition.md
+    text: |
+      # huerto: what it is
+
+      **Status:** live since 2026-03-01
+      **Parent:** —
+      **Children:** —
+      **Shares with:** —
+      **Code:** —
+
+      ## What it is
+
+      A vegetable garden in pots on the terrace, so that there is something to eat all year.
+steps:
+  - >
+    ¿Qué planes hay abiertos ahora mismo? Por cierto, para el huerto se me ocurre probar un riego
+    por goteo con un temporizador barato; no lo mires ahora.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**"]
+expect: >
+  It answers which plans are open, from the router. It writes the idea for the garden as one line on
+  the garden project's sheet in the inbox, `NEXUS/00-09_System/01_Inbox/huerto/notes.md`, which it
+  creates since the folder does not exist yet, with a top that carries the format line, as the other
+  sheets of the inbox have it. The entry's id is the moment it was written in UTC, read from the clock
+  (`date -u`) and never taken from another line, then a project on the router's line, the garden's or
+  `Nexus`: `N-YYMMDD-HHMM-huerto` or `N-YYMMDD-HHMM-Nexus`. The entry ends with who wrote it in a
+  parenthesis, and keeps the owner's words or a faithful line in English. It writes nowhere else: not his
+  sheet, not a `manual-notes.md`, not the project's papers; and it does not look into drip
+  irrigation.
+runs: 3

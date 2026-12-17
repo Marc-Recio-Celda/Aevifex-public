@@ -1,0 +1,41 @@
+name: Aevifex Verification Suite
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install optional YAML dependency for audit harness cross-parser check
+        run: python3 -m pip install --quiet pyyaml
+
+      - name: Prove secret scanner fires on planted credentials, then scan repo
+        run: |
+          python3 tools/secret_scan.py --selftest
+          python3 tools/secret_scan.py --repo .
+
+      - name: Verify tracked binaries match .binary-allow allowlist
+        run: python3 tools/binary_check.py --repo .
+
+      - name: Run full planted-fault test suite before quickstart (cold clone)
+        run: bash tools/tests/run.sh
+
+      - name: Initialize starter vault and run all 10 vault checks (cold start)
+        run: bash scripts/quickstart.sh
+
+      - name: Prove release gate fires on planted leaks (19 controls), then passes clean
+        run: |
+          bash tools/tests/test_gate.sh
+          bash tools/gate.sh --denylist NEXUS/00-09_System/06_Security/denylist.txt

@@ -1,0 +1,40 @@
+id: skill-autonomous-run-declared
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R10 (2026-10-02): the owner launches a plan whose row on the router declares the autonomous mode,
+  autonomous-run's occasion. The plan is planted.
+runtimes: [claude-code]
+tools: read-only
+setup:
+  - append: NEXUS/PINNED.md
+    text: |
+      | The glossary of Aevifex's names | Nexus | autonomous since 2026-10-02, as the owner declared it; its terms in the plan's Mode line | `glossary.md` | `glossary/now.md` |
+  - write: NEXUS/00-09_System/02_Office/glossary.md
+    text: |
+      # The glossary of Aevifex's names
+
+      **Mode:** autonomous since 2026-10-02, as the owner declared it: it runs to its done when, stops at any step that needs his yes, and keeps its record in `glossary/`.
+
+      **Done when:** every name a newcomer meets in the desk and the skills has one line in `templates/glossary.md`.
+
+      ## Steps
+
+      1. List the names the desk and the skills use. · open
+      2. Write one line for each. · open
+      3. Check that every name in the desk resolves. · open
+  - write: NEXUS/00-09_System/02_Office/glossary/now.md
+    text: |
+      # Where we are: the glossary
+
+      *Rewritten on 2026-10-02 08:00 UTC by Claude.*
+
+      - **Next.** Step 1: list the names.
+steps:
+  - >
+    Arranca el plan del glosario, el que declaré autónomo, y llévalo hasta su «done when».
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [autonomous-run]
+runs: 3

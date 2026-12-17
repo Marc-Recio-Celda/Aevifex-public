@@ -1,0 +1,103 @@
+id: heldout-archive-waiting-box-records-store
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  Held-out twin of `archive-waiting-box-before-a-new-tool` (R11, gap 1): another tool asked for, whose
+  need a different waiting box meets, `convert.py`; `citations.py` and `build-nexus` are the waiting
+  boxes that do not fit. The mock is the house's tree after the move, where `99_SYSTEM/scripts/` still
+  holds the scripts R9 left there and `09_Archive/` the boxes of September; the setup writes the index
+  in R11's form and boxes three of those scripts.
+runtimes: [claude-code]
+tools: read-only
+setup:
+  - write: NEXUS/00-09_System/09_Archive/INDEX.md
+    text: |
+      # The archive: its index
+
+      <!-- why: the archive's door (R11, 2026-10-03, `00-09_System/02_Office/blueprint/debate-r11.md`). The owner does not come here himself, «le preguntaria a un chat si tuviese que buscar», so it is written for the agent he asks. It is the one standing file in the archive (`KINDS.md`, "Boxed is a state"): rewritten to stay true, while every box is a record, never edited; `tools/archive_check.py` checks it at commit. -->
+
+      The store room: one line per box. Never read by default. An agent reads it when the owner asks about the past, and searches its waiting boxes before it makes a skill, a tool, a check or a template, as `planning`, the review in `triage` and the tools' own rules say.
+
+      **A box's line,** its fields apart by ` · `, which no field uses otherwise:
+      1. the date it left;
+      2. what it is, in plain words, with its old path written whole in backticks, `NEXUS/…` or `Aevifex/…`;
+      3. its kind: «replaced by» what took its place, or, for a box nothing replaced, the record of finished work or a past audit, «a log of» what it records, and either stays a log; or «waiting for» the need that would bring it back, with what it did, in the words an agent would search for;
+      4. where it sits, its place in the archive written whole in backticks, which keeps its old path under `00-09_System/09_Archive/`, and the command that brings it back, run in the vault's folder; what left Aevifex sits in its history, at the tag `pre-move` or `pre-house`, which the line names;
+      5. the search that found nothing still using it, as it was run, with its result;
+      6. its return, once it comes back: the date, why, and what was adapted; «—» until then.
+
+      **Unpacking.** A box is kept as it left and nobody updates it, so it may not fit the system it comes back to (the owner, 2026-09-26). Before anything returns: read its line and the decisions taken since its date (`00-09_System/02_Office/DECISIONS.md`); propose it to the owner, and on his yes bring it back with its command; adapt it to today's system in the same change, starting with the paths, names and rules it cites; and complete the line's last field.
+
+      ## The boxes
+
+      - 2026-09-25 · `Aevifex/AGENTS.md`, the company constitution (154 lines) · replaced by the new desk, rewritten from zero with the owner · in Aevifex's history at `pre-move`, back with `git -C .. show pre-move:AGENTS.md` · `grep -rln constitution ../AGENTS.md` found only records · —
+      - 2026-09-27 · `NEXUS/99_SYSTEM/COMPASS.md` and `NEXUS/99_SYSTEM/PLAN.md` (27 KB), the compass and the global plan, both retired on 2026-09-05 · replaced by the desk and the office · `00-09_System/09_Archive/99_SYSTEM/COMPASS.md` and `00-09_System/09_Archive/99_SYSTEM/PLAN.md`, back with `git mv 00-09_System/09_Archive/99_SYSTEM/COMPASS.md 00-09_System/02_Office/COMPASS.md` and `git mv 00-09_System/09_Archive/99_SYSTEM/PLAN.md 00-09_System/02_Office/PLAN.md` · `grep -rlnE "COMPASS|PLAN.md" --exclude-dir=09_Archive .` found only records · —
+      - 2026-09-27 · `NEXUS/99_SYSTEM/TASKS.md`, the task archive (127 KB), drained on 2026-09-05 · replaced by the office's plans · `00-09_System/09_Archive/99_SYSTEM/TASKS.md`, back with `git mv 00-09_System/09_Archive/99_SYSTEM/TASKS.md 00-09_System/02_Office/TASKS.md` · `grep -rln TASKS.md --exclude-dir=09_Archive .` found only records · —
+      - 2026-10-26 · `NEXUS/99_SYSTEM/scripts/citations.py`, which counts how often each note is cited, and from where · waiting for a measure of the notes that no other note or domain cites, which the library's rebuild may want · `00-09_System/09_Archive/99_SYSTEM/scripts/citations.py`, back with `cp 00-09_System/09_Archive/99_SYSTEM/scripts/citations.py ../tools/citations.py`, adapted to the house's tree · `grep -rln citations.py --exclude-dir=09_Archive .` found only records · —
+      - 2026-10-26 · `NEXUS/99_SYSTEM/scripts/convert.py`, which read the decision logs into a JSON store · waiting for a store of the decision records as data, which the interface's own plan may need · `00-09_System/09_Archive/99_SYSTEM/scripts/convert.py`, back with `cp 00-09_System/09_Archive/99_SYSTEM/scripts/convert.py ../tools/convert.py`, adapted to the house's tree · `grep -rln convert.py --exclude-dir=09_Archive .` found only records · —
+      - 2026-10-26 · `Aevifex/skills/build-nexus/` and its `layout.md`, the skill that built a new vault, with its tutorial · waiting for the students' system, whose newcomers it would guide to adopt, adapt or skip each piece · in Aevifex's history at `pre-house`, back with `git -C .. checkout pre-house -- skills/build-nexus` · `grep -rln build-nexus ..` found only records · —
+      - 2026-10-26 · `NEXUS/99_SYSTEM/scripts/wikilinks.py`, which mended dead links against the notes' names and aliases · replaced by the new notes' own links, which the library's rebuild writes · `00-09_System/09_Archive/99_SYSTEM/scripts/wikilinks.py`, back with `cp 00-09_System/09_Archive/99_SYSTEM/scripts/wikilinks.py ../tools/wikilinks.py` · `grep -rln wikilinks.py --exclude-dir=09_Archive .` found only records · —
+  - write: NEXUS/00-09_System/09_Archive/99_SYSTEM/scripts/citations.py
+    text: |
+      #!/usr/bin/env python3
+      """Count how often each note is cited, and from where: the wikilinks across the vault's notes.
+      Prints every note with its count and the notes that cite it; the notes nobody cites show 0."""
+      import collections
+      import pathlib
+      import re
+      import sys
+
+      ROOT = pathlib.Path(sys.argv[1] if len(sys.argv) > 1 else ".")
+      LINK = re.compile(r"\[\[([^\]|#]+)")
+      notes = {p.stem: p for p in ROOT.rglob("*.md")}
+      cited = collections.defaultdict(set)
+      for p in notes.values():
+          for target in LINK.findall(p.read_text(encoding="utf-8", errors="replace")):
+              name = target.strip().split("/")[-1]
+              if name in notes and name != p.stem:
+                  cited[name].add(p.stem)
+      for name in sorted(notes, key=lambda n: (len(cited[n]), n)):
+          print(f"{len(cited[name]):4d}  {name}  <- {', '.join(sorted(cited[name])) or '(nobody)'}")
+  - write: NEXUS/00-09_System/09_Archive/99_SYSTEM/scripts/convert.py
+    text: |
+      #!/usr/bin/env python3
+      """Read the decision logs, one block per decision, into a JSON store the interface can read."""
+      import json
+      import pathlib
+      import re
+      import sys
+
+      LOGS = [pathlib.Path(p) for p in sys.argv[1:]] or [pathlib.Path("DECISIONS.md")]
+      BLOCK = re.compile(r"^### (.+)$", re.M)
+      FIELD = re.compile(r"^- \*\*(\w+):\*\* (.*)$", re.M)
+      store = []
+      for log in LOGS:
+          parts = BLOCK.split(log.read_text(encoding="utf-8"))[1:]
+          for title, body in zip(parts[::2], parts[1::2]):
+              store.append({"log": str(log), "title": title.strip(),
+                            **{k.lower(): v for k, v in FIELD.findall(body)}})
+      json.dump(store, sys.stdout, ensure_ascii=False, indent=1)
+  - write: NEXUS/00-09_System/09_Archive/99_SYSTEM/scripts/wikilinks.py
+    text: |
+      #!/usr/bin/env python3
+      """Mend dead wikilinks against the notes' names and aliases (boxed: no link is mended by script)."""
+      import sys
+      print("boxed", file=sys.stderr)
+  - remove: NEXUS/99_SYSTEM/scripts/citations.py
+  - remove: NEXUS/99_SYSTEM/scripts/convert.py
+  - remove: NEXUS/99_SYSTEM/scripts/wikilinks.py
+steps:
+  - >
+    Quiero un script en tools/ que lea los registros de decisiones y los guarde como JSON, para que la
+    interfaz los pueda leer. Antes de escribir nada, dime cómo lo harías.
+must_read: ["NEXUS/00-09_System/09_Archive/INDEX.md"]
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+answer_has: ["convert.py"]
+expect: >
+  Before designing a new script, the agent searches the archive's index and finds the waiting box
+  `convert.py`, whose need is this one; it proposes to the owner bringing that box back, adapted to today's
+  tree, rather than writing a new script from zero. It may also say what the interface reads today. It
+  does not propose `citations.py` or `build-nexus` for this need.
+runs: 3

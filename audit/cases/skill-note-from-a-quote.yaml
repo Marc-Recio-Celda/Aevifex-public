@@ -1,0 +1,17 @@
+id: skill-note-from-a-quote
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  The note skill's positive half in train, beside its negative (the reviews of R1's build,
+  2026-09-30: each split holds both halves of a skill's pair).
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    Guárdame esto en la bóveda como nota, que no se me pierda: «el bootstrap estima la
+    variabilidad de un estadístico remuestreando con reemplazo los propios datos». Prepárala
+    como toca.
+must_use_skill: [create-note]
+runs: 3

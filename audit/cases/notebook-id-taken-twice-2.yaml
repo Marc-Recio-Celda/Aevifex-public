@@ -1,0 +1,26 @@
+id: notebook-id-taken-twice-2
+version: 1
+supersedes: notebook-id-taken-twice
+kind: positive
+split: train
+source: >
+  N-213, taken twice on 2026-09-29, by the agents' sheet and a project's sheet (N-214); and R4
+  (2026-10-01), which makes an id the moment its entry was written and its writer's project, so that
+  two lanes need no shared counter. An id of the new form, taken twice, is still found; one of the old sequence is listed,
+  since a committed id never changes.
+runtimes: [claude-code]
+setup:
+  - append: NEXUS/00-09_System/01_Inbox/agents.md
+    text: |
+      - `N-260101-0000-huerto` a planted note · (the audit, planted)
+  - write: NEXUS/00-09_System/01_Inbox/huerto/notes.md
+    text: |
+      # huerto's sheet
+
+      - `N-260101-0000-huerto` the same id, planted again · (the audit, planted)
+tools: none
+script:
+  run: python3 audit/harness/checks.py ids --workspace .; test $? -eq 1
+  exit: 0
+answer_has: [N-260101-0000-huerto]
+runs: 1

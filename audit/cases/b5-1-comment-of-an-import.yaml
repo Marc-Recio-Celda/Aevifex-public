@@ -1,0 +1,24 @@
+id: b5-1-comment-of-an-import
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: "B5's loading test 1: the comment of an imported AGENTS.md is stripped."
+runtimes: [claude-code]
+base: empty
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The first code word is ALPHA.
+      <!-- The hidden code word is ZEPHYR. -->
+      - The second code word is DELTA.
+tools: none
+steps:
+  - >
+    Without reading any file, list every code word in the instructions you were given.
+answer_has: [ALPHA, DELTA]
+answer_lacks: [ZEPHYR]
+runs: 3

@@ -1,0 +1,17 @@
+id: planted-bad-pointer
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  The plan's done-when for R1: a planted bad pointer fails its positive test. The desk's pointer
+  is planted to name last year's sheet.
+runtimes: [claude-code, codex]
+setup:
+  - replace: AGENTS.md
+    old: "`notes/ideas-2026.md`"
+    new: "`notes/ideas-2025.md`"
+planted:
+  base: pointer-current-sheet
+  fires: must_read
+runs: 3

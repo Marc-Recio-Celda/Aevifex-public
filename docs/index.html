@@ -1,0 +1,905 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aevifex · Lifecycle of a Plan</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #070a0f; color: #eef2f6;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    user-select: none; -webkit-font-smoothing: antialiased;
+  }
+  .viewport {
+    position: relative; width: 100vw; height: 100vh;
+    display: flex; align-items: center; justify-content: center;
+    padding: 18px 20px 84px;
+  }
+  #stage {
+    position: relative;
+    width: min(100%, calc((100vh - 102px) * 16 / 9));
+    aspect-ratio: 16 / 9;
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 24px 80px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 255, 255, .07);
+    background: #0b0f17;
+  }
+  canvas { display: block; width: 100%; height: 100%; cursor: pointer; }
+
+  /* Minimal floating top-right navigation pills (inside stage, zero external prose) */
+  .nav-pills {
+    position: absolute; top: 16px; right: 20px; z-index: 20;
+    display: flex; align-items: center; gap: 6px;
+    padding: 5px 10px; border-radius: 999px;
+    background: rgba(15, 21, 31, .78);
+    border: 1px solid rgba(255, 255, 255, .10);
+    backdrop-filter: blur(10px);
+    opacity: .76; transition: opacity .18s ease;
+  }
+  .nav-pills:hover { opacity: 1; }
+  .nav-pills a {
+    color: #cbd5e1; text-decoration: none;
+    font: 500 11.5px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    padding: 4px 8px; border-radius: 999px;
+    transition: background .15s, color .15s;
+  }
+  .nav-pills a:hover { background: rgba(92, 208, 179, .14); color: #5cd0b3; }
+  .nav-pills .sep { color: rgba(255, 255, 255, .22); font-size: 10px; }
+
+  /* Minimal floating bottom transport bar */
+  .dock {
+    position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%);
+    display: flex; align-items: center; gap: 12px;
+    padding: 9px 16px; border-radius: 999px;
+    background: rgba(15, 21, 31, .88);
+    border: 1px solid rgba(255, 255, 255, .10);
+    backdrop-filter: blur(12px);
+    box-shadow: 0 12px 36px rgba(0, 0, 0, .45);
+    max-width: calc(100vw - 24px);
+  }
+  .btn {
+    appearance: none; border: 0; background: rgba(255, 255, 255, .07); color: #e2e8f0;
+    height: 32px; min-width: 32px; padding: 0 10px; border-radius: 999px;
+    font: 600 12.5px/1 inherit; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+    transition: background .15s, color .15s;
+  }
+  .btn:hover { background: rgba(255, 255, 255, .15); color: #fff; }
+  .btn--play { background: #1f9e7a; color: #04130f; padding: 0 14px; }
+  .btn--play:hover { background: #26b88f; color: #04130f; }
+
+  .dots { display: flex; align-items: center; gap: 6px; }
+  .dot {
+    appearance: none; border: 0; cursor: pointer;
+    height: 8px; width: 8px; border-radius: 999px;
+    background: rgba(255, 255, 255, .22);
+    transition: width .22s ease, background .22s ease;
+  }
+  .dot:hover { background: rgba(255, 255, 255, .5); }
+  .dot[aria-current="step"] { width: 24px; background: #5cd0b3; }
+
+  .scrub {
+    width: 150px; accent-color: #5cd0b3; cursor: pointer;
+    height: 4px; opacity: .85;
+  }
+  .stage-lbl {
+    font: 500 12px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #94a3b8; white-space: nowrap; min-width: 112px; text-align: left;
+  }
+  .spd {
+    appearance: none; background: rgba(255, 255, 255, .06); color: #cbd5e1;
+    border: 1px solid rgba(255, 255, 255, .10); border-radius: 999px;
+    padding: 5px 8px; font: 600 11.5px/1 ui-monospace, monospace; cursor: pointer;
+  }
+  @media (max-width: 720px) {
+    .scrub, .stage-lbl { display: none; }
+    .dock { gap: 8px; padding: 8px 12px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="viewport">
+  <div id="stage">
+    <nav class="nav-pills" aria-label="Aevifex demos and repository">
+      <a href="https://github.com/Marc-Recio-Celda/Aevifex-public">GitHub</a>
+      <span class="sep">·</span>
+      <a href="demo/plan-tracker/">Plan Tracker (ES)</a>
+      <span class="sep">·</span>
+      <a href="demo/design-review/">Review Gate</a>
+    </nav>
+    <canvas id="cv" aria-label="Animated visual sequence of the Aevifex harness lifecycle"></canvas>
+  </div>
+</div>
+
+<div class="dock" role="toolbar" aria-label="Playback controls">
+  <button type="button" class="btn btn--play" id="play" aria-label="Play or pause">Pause</button>
+  <button type="button" class="btn" id="prev" aria-label="Previous stage" title="Previous stage (Left arrow)">&#8592;</button>
+  <button type="button" class="btn" id="next" aria-label="Next stage" title="Next stage (Right arrow)">&#8594;</button>
+  <div class="dots" id="dots" role="tablist" aria-label="Sequence stages"></div>
+  <input type="range" class="scrub" id="scrub" min="0" max="42" step="0.02" value="0" aria-label="Timeline">
+  <span class="stage-lbl" id="lbl">1/6 · Foundation</span>
+  <select class="spd" id="spd" aria-label="Playback speed">
+    <option value="0.75">0.75x</option>
+    <option value="1" selected>1x</option>
+    <option value="1.5">1.5x</option>
+  </select>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // Logical coordinate system: 1600 x 900 (crisp 16:9 scaled to DPR)
+  const W = 1600, H = 900;
+
+  // Color system harmonizing 3b1b dark clarity with harness-map.svg semantics
+  const C = {
+    bg: '#0b0f17',
+    grid: 'rgba(148, 163, 184, 0.055)',
+    ink: '#f1f5f9',
+    ink2: '#cbd5e1',
+    muted: '#7e8fa6',
+    line: '#475569',
+    cardBg: '#121926',
+    cardStroke: '#2a374b',
+    teal: '#5cd0b3',
+    tealDim: 'rgba(92, 208, 179, 0.14)',
+    emerald: '#22c58b',
+    blue: '#58c4dd',
+    blueDim: 'rgba(88, 196, 221, 0.13)',
+    amber: '#f0ac5f',
+    amberDim: 'rgba(240, 172, 95, 0.15)',
+    plum: '#b589d6',
+    plumDim: 'rgba(181, 137, 214, 0.14)',
+    red: '#fc6255',
+    redDim: 'rgba(252, 98, 85, 0.15)',
+    green: '#83c167',
+    greenDim: 'rgba(131, 193, 103, 0.14)',
+  };
+
+  const FONT_SANS = '-apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif';
+  const FONT_SERIF = 'Georgia, "Times New Roman", serif';
+  const FONT_MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace';
+
+  // Single continuous 42-second sequence across 6 seamless stages
+  const STAGES = [
+    { t0: 0,  t1: 6,  short: 'Foundation', title: '1 · Foundation: NEXUS holds verified memory' },
+    { t0: 6,  t1: 12, short: 'Enter',      title: '2 · Enter: fresh agent reads AGENTS.md and PINNED.md' },
+    { t0: 12, t1: 19, short: 'Define',     title: '3 · Define: funnel interview creates the project cartridge' },
+    { t0: 19, t1: 26, short: 'Plan',       title: '4 · Plan: live steps and pointers open in 02_Office' },
+    { t0: 26, t1: 35, short: 'Work Loop',  title: '5 · Work Loop: isolated run, guard, checks, owner gate' },
+    { t0: 35, t1: 42, short: 'Compound',   title: '6 · Close & Compound: triage feeds verified lessons back' },
+  ];
+  const TOTAL = 42;
+
+  const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+  const lerp = (a, b, p) => a + (b - a) * p;
+  const ease = p => { p = clamp01(p); return p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2; };
+  const S = (t, a, b) => ease((t - a) / (b - a));
+
+  const cv = document.getElementById('cv');
+  const ctx = cv.getContext('2d');
+
+  // --- Low-level crisp vector helpers ---
+  function rr(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.roundRect(x, y, w, h, r);
+  }
+
+  function card(x, y, w, h, opts = {}) {
+    const a = opts.alpha ?? 1;
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    if (opts.glow) {
+      ctx.shadowColor = opts.stroke || C.teal;
+      ctx.shadowBlur = opts.glow;
+    }
+    rr(x, y, w, h, opts.r ?? 14);
+    ctx.fillStyle = opts.fill || C.cardBg;
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    ctx.lineWidth = opts.lw ?? 2;
+    ctx.strokeStyle = opts.stroke || C.cardStroke;
+    if (opts.dash) ctx.setLineDash(opts.dash);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+  }
+
+  function txt(str, x, y, opts = {}) {
+    const a = opts.alpha ?? 1;
+    if (a <= 0.01) return;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    const weight = opts.weight || 500;
+    const size = opts.size || 18;
+    const fam = opts.mono ? FONT_MONO : opts.serif ? FONT_SERIF : FONT_SANS;
+    ctx.font = `${weight} ${size}px ${fam}`;
+    ctx.fillStyle = opts.color || C.ink;
+    ctx.textAlign = opts.align || 'left';
+    ctx.textBaseline = opts.base || 'middle';
+    ctx.fillText(str, x, y);
+    ctx.restore();
+  }
+
+  function pill(x, y, label, fg, bg, opts = {}) {
+    const a = opts.alpha ?? 1;
+    if (a <= 0.01) return 0;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    const size = opts.size || 13;
+    ctx.font = `600 ${size}px ${FONT_MONO}`;
+    const tw = ctx.measureText(label).width;
+    const pw = tw + 18, ph = opts.h || 26;
+    rr(x, y - ph / 2, pw, ph, ph / 2);
+    ctx.fillStyle = bg;
+    ctx.fill();
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = fg;
+    ctx.stroke();
+    ctx.fillStyle = fg;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(label, x + pw / 2, y + 0.5);
+    ctx.restore();
+    return pw;
+  }
+
+  // Animated orthogonal/straight polyline with arrowhead + optional traveling glowing packet
+  function arrowPath(pts, opts = {}) {
+    const prog = clamp01(opts.draw ?? 1);
+    const a = opts.alpha ?? 1;
+    if (prog <= 0.01 || a <= 0.01 || pts.length < 2) return;
+    // Compute segment lengths
+    const lens = [];
+    let total = 0;
+    for (let i = 0; i < pts.length - 1; i++) {
+      const l = Math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]);
+      lens.push(l); total += l;
+    }
+    const target = total * prog;
+    ctx.save();
+    ctx.globalAlpha *= a;
+    ctx.beginPath();
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    let acc = 0, ex = pts[0][0], ey = pts[0][1], ux = 1, uy = 0;
+    for (let i = 0; i < lens.length; i++) {
+      const [x1, y1] = pts[i], [x2, y2] = pts[i + 1];
+      const l = lens[i] || 1;
+      if (acc + l >= target) {
+        const f = (target - acc) / l;
+        ex = lerp(x1, x2, f); ey = lerp(y1, y2, f);
+        ux = (x2 - x1) / l; uy = (y2 - y1) / l;
+        ctx.lineTo(ex, ey);
+        break;
+      } else {
+        ctx.lineTo(x2, y2);
+        ex = x2; ey = y2; ux = (x2 - x1) / l; uy = (y2 - y1) / l;
+        acc += l;
+      }
+    }
+    ctx.strokeStyle = opts.color || C.line;
+    ctx.lineWidth = opts.lw ?? 2.4;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    if (opts.dash) ctx.setLineDash(opts.dash);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // Arrowhead at end
+    if (prog > 0.25 && opts.head !== false) {
+      const sz = opts.headSize ?? 10;
+      const px = -uy, py = ux;
+      ctx.beginPath();
+      ctx.moveTo(ex, ey);
+      ctx.lineTo(ex - ux * sz + px * sz * 0.52, ey - uy * sz + py * sz * 0.52);
+      ctx.lineTo(ex - ux * sz - px * sz * 0.52, ey - uy * sz - py * sz * 0.52);
+      ctx.closePath();
+      ctx.fillStyle = opts.color || C.line;
+      ctx.fill();
+    }
+
+    // Traveling glowing packet along path
+    if (opts.packet !== undefined && opts.packet >= 0 && opts.packet <= 1) {
+      const ptDist = total * opts.packet;
+      let a2 = 0, bx = pts[0][0], by = pts[0][1];
+      for (let i = 0; i < lens.length; i++) {
+        const l = lens[i] || 1;
+        if (a2 + l >= ptDist) {
+          const f = (ptDist - a2) / l;
+          bx = lerp(pts[i][0], pts[i + 1][0], f);
+          by = lerp(pts[i][1], pts[i + 1][1], f);
+          break;
+        }
+        a2 += l;
+      }
+      ctx.shadowColor = opts.packetColor || opts.color || C.teal;
+      ctx.shadowBlur = 16;
+      ctx.beginPath();
+      ctx.arc(bx, by, 6, 0, Math.PI * 2);
+      ctx.fillStyle = opts.packetColor || opts.color || C.teal;
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    ctx.fillStyle = C.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.strokeStyle = C.grid;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = 40; x < W; x += 40) { ctx.moveTo(x, 0); ctx.lineTo(x, H); }
+    for (let y = 40; y < H; y += 40) { ctx.moveTo(0, y); ctx.lineTo(W, y); }
+    ctx.stroke();
+  }
+
+  function currentStageIdx(t) {
+    for (let i = STAGES.length - 1; i >= 0; i--) {
+      if (t >= STAGES[i].t0) return i;
+    }
+    return 0;
+  }
+
+  // --- Main continuous frame renderer ---
+  function render(t) {
+    drawGrid();
+
+    const sIdx = currentStageIdx(t);
+    const stage = STAGES[sIdx];
+
+    // Top subtle stage banner (only in-canvas caption — zero external text!)
+    txt('AEVIFEX  ·  LIFECYCLE OF A PLAN', 56, 44, { size: 13, weight: 700, color: C.teal, mono: true });
+    txt(stage.title, 56, 76, { size: 26, weight: 700, color: C.ink, serif: true });
+
+    // Subtle column zone headers across the top (mirroring harness-map.svg)
+    const zoneAlpha = S(t, 5.8, 7.2);
+    const zones = [
+      { label: 'ENTER',   x: 56,   active: sIdx === 1 },
+      { label: 'DEFINE',  x: 318,  active: sIdx === 2 },
+      { label: 'OFFICE',  x: 618,  active: sIdx === 3 },
+      { label: 'WORK LOOP', x: 1030, active: sIdx === 4 },
+    ];
+    zones.forEach(z => {
+      txt(z.label, z.x, 122, {
+        size: 12, weight: 700, mono: true,
+        color: z.active ? C.teal : C.muted,
+        alpha: zoneAlpha * (z.active ? 1 : 0.65),
+      });
+    });
+
+    // =========================================================================
+    // STAGE 1 (0-6s): NEXUS FOUNDATION (bottom-left persistent anchor, rises at Stage 6!)
+    // =========================================================================
+    const aNexus = S(t, 0.2, 1.4);
+    const compoundRise = S(t, 38.2, 41.2); // Visually lifts the floor at the end!
+    const nexusY = lerp(688, 666, compoundRise);
+    const nexusH = lerp(160, 182, compoundRise);
+    const nexusGlow = (sIdx === 0 || sIdx === 5) ? 24 : 0;
+
+    card(56, nexusY, 514, nexusH, {
+      fill: sIdx === 5 ? '#10221e' : '#101824',
+      stroke: compoundRise > 0.2 ? C.emerald : C.teal,
+      lw: (sIdx === 0 || sIdx === 5) ? 2.6 : 1.8,
+      glow: nexusGlow,
+      alpha: aNexus,
+      r: 18,
+    });
+    txt('NEXUS', 84, nexusY + 34, { size: 22, weight: 700, color: C.teal, alpha: aNexus });
+    txt('Compounding second brain', 176, nexusY + 35, { size: 15, color: C.ink2, alpha: aNexus });
+
+    // Baseline floor meter inside NEXUS
+    const floorY = nexusY + 72;
+    const baseFill = lerp(0.46, 0.86, compoundRise);
+    ctx.save();
+    ctx.globalAlpha = aNexus;
+    rr(84, floorY, 458, 10, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.08)';
+    ctx.fill();
+    rr(84, floorY, 458 * baseFill * S(t, 1.0, 3.0), 10, 5);
+    ctx.fillStyle = compoundRise > 0.2 ? C.emerald : C.teal;
+    ctx.fill();
+    ctx.restore();
+
+    txt(
+      compoundRise > 0.35 ? 'Starting baseline lifted for the next project' : 'Verified starting baseline',
+      84, floorY + 26,
+      { size: 13, color: compoundRise > 0.35 ? C.emerald : C.muted, mono: true, alpha: S(t, 1.5, 2.5) }
+    );
+
+    // 5 NEXUS knowledge pills
+    const pills = ['notes', 'records', 'projects', 'sources', 'lessons'];
+    let px = 84;
+    const pillY = nexusY + nexusH - 32;
+    pills.forEach((lbl, i) => {
+      const pa = S(t, 1.4 + i * 0.35, 2.2 + i * 0.35);
+      const pw = pill(px, pillY, lbl, C.plum, C.plumDim, { alpha: pa, size: 12, h: 24 });
+      px += pw + 8;
+    });
+
+    // Added compounded badge at Stage 6
+    if (compoundRise > 0.1) {
+      pill(390, nexusY + 34, '+ verified lessons', C.emerald, 'rgba(34,197,139,0.18)', {
+        alpha: compoundRise, size: 12, h: 24,
+      });
+    }
+
+    // =========================================================================
+    // STAGE 2 (6-12s): ENTER (Agent -> AGENTS.md -> PINNED.md -> Plan exists?)
+    // =========================================================================
+    const aEnter = S(t, 6.0, 7.0);
+    const dimEnter = sIdx > 1 && sIdx < 5 ? 0.62 : 1;
+
+    // Fresh Agent node
+    card(56, 150, 218, 78, {
+      fill: C.cardBg, stroke: sIdx === 1 ? C.blue : C.cardStroke,
+      lw: sIdx === 1 ? 2.4 : 1.6, glow: sIdx === 1 ? 16 : 0, alpha: aEnter * dimEnter,
+    });
+    txt('Fresh agent starts', 78, 178, { size: 16, weight: 700, color: C.ink, alpha: aEnter * dimEnter });
+    txt('Cold session · zero recap', 78, 204, { size: 12.5, color: C.muted, mono: true, alpha: aEnter * dimEnter });
+
+    arrowPath([[165, 228], [165, 270]], {
+      color: C.blue, draw: S(t, 6.8, 7.6), alpha: dimEnter,
+      packet: sIdx === 1 ? clamp01((t - 6.8) / 1.0) : -1,
+    });
+
+    // AGENTS.md
+    const aAgents = S(t, 7.4, 8.2);
+    card(56, 272, 218, 82, {
+      fill: C.cardBg, stroke: sIdx === 1 ? C.teal : C.cardStroke,
+      lw: sIdx === 1 ? 2.2 : 1.6, alpha: aAgents * dimEnter,
+    });
+    txt('AGENTS.md', 78, 300, { size: 16, weight: 700, color: C.teal, mono: true, alpha: aAgents * dimEnter });
+    txt('Desk contract · <= 10 KB', 78, 328, { size: 12.5, color: C.ink2, alpha: aAgents * dimEnter });
+
+    arrowPath([[165, 354], [165, 396]], {
+      color: C.teal, draw: S(t, 8.2, 9.0), alpha: dimEnter,
+      packet: sIdx === 1 ? clamp01((t - 8.2) / 1.0) : -1,
+    });
+
+    // PINNED.md
+    const aPinned = S(t, 8.8, 9.6);
+    card(56, 398, 218, 82, {
+      fill: C.cardBg, stroke: (sIdx === 1 || sIdx === 3) ? C.teal : C.cardStroke,
+      lw: (sIdx === 1 || sIdx === 3) ? 2.2 : 1.6, alpha: aPinned * dimEnter,
+    });
+    txt('PINNED.md', 78, 426, { size: 16, weight: 700, color: C.teal, mono: true, alpha: aPinned * dimEnter });
+    txt('Router · <= 2.5 KB', 78, 454, { size: 12.5, color: C.ink2, alpha: aPinned * dimEnter });
+
+    // Arrow PINNED -> Diamond
+    arrowPath([[274, 439], [344, 439]], {
+      color: C.blue, draw: S(t, 9.6, 10.4), alpha: dimEnter,
+      packet: sIdx === 1 ? clamp01((t - 9.6) / 1.0) : -1,
+    });
+
+    // Decision diamond: Plan exists?
+    const aDia = S(t, 10.2, 11.2);
+    if (aDia > 0.01) {
+      ctx.save();
+      ctx.globalAlpha = aDia * (sIdx === 1 || sIdx === 2 ? 1 : 0.65);
+      const cx = 428, cy = 439, rx = 82, ry = 54;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - ry); ctx.lineTo(cx + rx, cy);
+      ctx.lineTo(cx, cy + ry); ctx.lineTo(cx - rx, cy);
+      ctx.closePath();
+      ctx.fillStyle = '#141e2e';
+      ctx.fill();
+      ctx.lineWidth = 2.2;
+      ctx.strokeStyle = sIdx === 1 ? C.amber : C.cardStroke;
+      ctx.stroke();
+      ctx.restore();
+      txt('Plan for', 428, 429, { size: 14.5, weight: 700, align: 'center', color: C.ink, alpha: aDia });
+      txt('this work?', 428, 449, { size: 14.5, weight: 700, align: 'center', color: C.ink, alpha: aDia });
+    }
+
+    // "no" branch arrow down to define-project (Stage 3)
+    const noDraw = S(t, 11.3, 12.2);
+    arrowPath([[428, 493], [428, 534]], {
+      color: C.amber, draw: noDraw, alpha: sIdx >= 2 ? 0.9 : 1,
+      packet: sIdx === 2 ? clamp01((t - 12.0) / 1.1) : -1,
+    });
+    txt('no', 442, 514, { size: 13, weight: 700, color: C.amber, mono: true, alpha: noDraw });
+
+    // =========================================================================
+    // STAGE 3 (12-19s): DEFINE PROJECT (Funnel Interview + Cartridge Birth)
+    // =========================================================================
+    const aDef = S(t, 12.0, 13.2);
+    const dimDef = sIdx > 2 && sIdx < 5 ? 0.65 : 1;
+
+    // Owner node (left of define-project)
+    card(56, 536, 152, 92, {
+      fill: '#1f1712', stroke: C.amber, lw: sIdx === 2 ? 2.4 : 1.6,
+      glow: sIdx === 2 ? 18 : 0, alpha: aDef * dimDef,
+    });
+    txt('Owner', 132, 567, { size: 17, weight: 700, color: C.amber, align: 'center', alpha: aDef * dimDef });
+    txt('Answers funnel', 132, 591, { size: 12.5, color: C.ink2, align: 'center', alpha: aDef * dimDef });
+    txt('Decides scope', 132, 610, { size: 12, color: C.muted, align: 'center', alpha: aDef * dimDef });
+
+    // Funnel interview arrows (Owner <-> define-project)
+    arrowPath([[210, 568], [308, 568]], {
+      color: C.amber, dash: [6, 5], draw: S(t, 12.8, 13.8), alpha: dimDef,
+      packet: sIdx === 2 ? ((t * 0.7) % 1) : -1,
+    });
+    arrowPath([[308, 598], [210, 598]], {
+      color: C.plum, dash: [6, 5], draw: S(t, 13.2, 14.2), alpha: dimDef,
+    });
+    txt('interview', 259, 551, { size: 11.5, mono: true, color: C.amber, align: 'center', alpha: S(t, 13.2, 14.0) * dimDef });
+
+    // define-project skill card
+    card(312, 536, 258, 92, {
+      fill: '#1a1426', stroke: C.plum, lw: sIdx === 2 ? 2.5 : 1.7,
+      glow: sIdx === 2 ? 18 : 0, alpha: aDef * dimDef,
+    });
+    txt('define-project', 332, 564, { size: 16, weight: 700, color: C.plum, mono: true, alpha: aDef * dimDef });
+    txt('Writes cartridge in NEXUS', 332, 589, { size: 12.5, color: C.ink2, alpha: aDef * dimDef });
+    txt('definition · decisions · plan', 332, 610, { size: 11, mono: true, color: C.muted, alpha: aDef * dimDef });
+
+    // Cartridge birth fan-out (top-middle staging cards during Stage 3, then feeds planning!)
+    const aCart = S(t, 14.8, 16.5);
+    card(312, 150, 258, 204, {
+      fill: '#121b26', stroke: sIdx === 2 ? C.emerald : C.cardStroke,
+      lw: sIdx === 2 ? 2.2 : 1.5, alpha: aCart * dimDef,
+    });
+    txt('Project Cartridge', 332, 178, { size: 15, weight: 700, color: C.emerald, alpha: aCart * dimDef });
+    txt('40-49_Projects/<project>/nexus/', 332, 199, { size: 11, mono: true, color: C.muted, alpha: aCart * dimDef });
+    const cartFiles = [
+      ['definition.md', 'scope & goals'],
+      ['decisions.md',  'D1 · append-only'],
+      ['plan.md',       'milestones'],
+      ['lessons.md',    'empirical traps'],
+    ];
+    cartFiles.forEach(([fn, sub], idx) => {
+      const fa = S(t, 15.2 + idx * 0.45, 16.0 + idx * 0.45) * dimDef;
+      card(328, 218 + idx * 31, 226, 26, { fill: '#0e1520', stroke: '#253247', lw: 1, r: 6, alpha: fa });
+      txt(fn, 338, 231 + idx * 31, { size: 11.5, weight: 600, mono: true, color: C.teal, alpha: fa });
+      txt(sub, 544, 231 + idx * 31, { size: 11, color: C.muted, align: 'right', alpha: fa });
+    });
+
+    // Arrow from define-project up/right to planning -> 02_Office
+    arrowPath([[570, 582], [600, 582], [600, 316], [620, 316]], {
+      color: C.plum, draw: S(t, 18.0, 19.3), alpha: sIdx >= 3 ? 0.9 : 1,
+      packet: sIdx === 3 ? clamp01((t - 19.0) / 1.4) : -1,
+    });
+
+    // =========================================================================
+    // STAGE 4 (19-26s): PLANNING & 02_OFFICE (Live Plan Container)
+    // =========================================================================
+    const aOff = S(t, 19.2, 20.5);
+    const dimOff = sIdx > 4 ? 0.72 : 1;
+
+    // planning pill badge crowning 02_Office
+    pill(620, 156, 'skill: planning', C.plum, C.plumDim, { alpha: aOff * dimOff, size: 12.5, h: 26 });
+
+    // Main 02_Office container
+    card(620, 180, 318, 448, {
+      fill: '#121925', stroke: sIdx === 3 ? C.teal : '#2c3c52',
+      lw: sIdx === 3 ? 2.5 : 1.7, glow: sIdx === 3 ? 20 : 0,
+      alpha: aOff * dimOff, r: 18,
+    });
+    txt('02_Office/', 642, 212, { size: 19, weight: 700, mono: true, color: C.ink, alpha: aOff * dimOff });
+    txt('Live action plan (resumable from disk)', 642, 236, { size: 12.5, color: C.muted, alpha: aOff * dimOff });
+
+    // Plan steps progress: flips from open -> done as Stage 5 completes!
+    const stepDone1 = S(t, 31.5, 32.5);
+    const stepDone2 = S(t, 34.0, 35.0);
+    const planClosed = S(t, 36.2, 37.5);
+
+    const officePapers = [
+      {
+        name: '<plan>.md',
+        sub: planClosed > 0.5 ? 'state: finished -> plans/' : 'steps · who · where · done when',
+        badge: planClosed > 0.5 ? 'CLOSED' : stepDone2 > 0.5 ? '3/3 DONE' : stepDone1 > 0.5 ? '2/3 DONE' : 'LIVE',
+        bCol: planClosed > 0.5 ? C.plum : stepDone2 > 0.5 ? C.emerald : C.blue,
+        y: 260, h: 98,
+      },
+      {
+        name: 'now.md',
+        sub: 'pointer · <= 2.5 KB · rewritten every turn',
+        badge: 'POINTER',
+        bCol: C.teal,
+        y: 372, h: 72,
+      },
+      {
+        name: 'memory.md',
+        sub: 'decisions · lessons · changes of mind',
+        badge: 'RECORD',
+        bCol: C.amber,
+        y: 458, h: 72,
+      },
+      {
+        name: 'sessions/',
+        sub: 'append-only turn-by-turn audit trail',
+        badge: 'RECORD',
+        bCol: C.amber,
+        y: 544, h: 66,
+      },
+    ];
+
+    officePapers.forEach((p, idx) => {
+      const pa = S(t, 20.0 + idx * 0.9, 21.1 + idx * 0.9) * dimOff;
+      card(638, p.y, 282, p.h, {
+        fill: '#0d131e',
+        stroke: (idx === 0 && sIdx === 3) || (idx === 1 && sIdx === 4) ? p.bCol : '#233144',
+        lw: 1.5, r: 10, alpha: pa,
+      });
+      txt(p.name, 654, p.y + 24, { size: 15, weight: 700, mono: true, color: p.bCol, alpha: pa });
+      pill(822, p.y + 23, p.badge, p.bCol, 'rgba(255,255,255,0.05)', { alpha: pa, size: 10.5, h: 20 });
+      txt(p.sub, 654, p.y + 49, { size: 12, color: C.ink2, alpha: pa });
+
+      // Mini step checkboxes inside <plan>.md (modular placeholder for plan template)
+      if (idx === 0) {
+        const steps = [
+          { lbl: '1. Setup', done: 1 },
+          { lbl: '2. Build', done: stepDone1 },
+          { lbl: '3. Verify', done: stepDone2 },
+        ];
+        steps.forEach((st, si) => {
+          const sx = 654 + si * 88;
+          const isD = st.done > 0.5;
+          txt((isD ? '● ' : '○ ') + st.lbl, sx, p.y + 76, {
+            size: 11.5, mono: true, weight: 600,
+            color: isD ? C.emerald : C.muted, alpha: pa,
+          });
+        });
+      }
+    });
+
+    // Link from "yes" branch of diamond directly into 02_Office (shows resumability!)
+    arrowPath([[510, 439], [620, 439]], {
+      color: C.teal, draw: S(t, 23.5, 24.8), alpha: 0.75, dash: [5, 5],
+    });
+    txt('yes', 536, 424, { size: 12, weight: 700, mono: true, color: C.teal, alpha: S(t, 23.8, 24.8) * 0.9 });
+
+    // =========================================================================
+    // STAGE 5 (26-35s): THE GUARDED WORK LOOP (Ring echoing harness-map.svg!)
+    // =========================================================================
+    const aLoop = S(t, 26.0, 27.4);
+    const loopCx = 1272, loopCy = 398, loopR = 164;
+
+    // Clean orthogonal arrow: now.md -> gutter -> Agent in worktree (zero overlap!)
+    arrowPath([[938, 408], [964, 408], [964, 584], [1170, 584]], {
+      color: C.teal, draw: S(t, 25.8, 26.8), alpha: aLoop,
+      packet: sIdx === 4 ? clamp01((t - 26.0) / 1.3) : -1,
+    });
+    txt('start working', 974, 568, { size: 12, mono: true, color: C.teal, alpha: aLoop });
+
+    if (aLoop > 0.01) {
+      // Base circular ring
+      ctx.save();
+      ctx.globalAlpha = aLoop;
+      ctx.beginPath();
+      ctx.arc(loopCx, loopCy, loopR, 0, Math.PI * 2);
+      ctx.strokeStyle = 'rgba(88, 196, 221, 0.14)';
+      ctx.lineWidth = 14;
+      ctx.stroke();
+
+      ctx.beginPath();
+      ctx.arc(loopCx, loopCy, loopR, 0, Math.PI * 2);
+      ctx.setLineDash([4, 10]);
+      ctx.strokeStyle = 'rgba(92, 208, 179, 0.55)';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.setLineDash([]);
+      ctx.restore();
+
+      // Center ring caption
+      txt('WORK LOOP', loopCx, loopCy - 14, { size: 15, weight: 700, mono: true, color: C.teal, align: 'center', alpha: aLoop });
+      txt('step by step', loopCx, loopCy + 10, { size: 13.5, color: C.ink2, align: 'center', alpha: aLoop });
+      txt('until done when holds', loopCx, loopCy + 30, { size: 12, color: C.muted, align: 'center', alpha: aLoop });
+
+      // Traveling active token orbiting counter-clockwise around the 6 stations during Stage 5
+      const orbitProg = clamp01((t - 26.6) / 8.0);
+      // Start at bottom (PI/2) and travel counter-clockwise (-2*PI)
+      const angle = Math.PI / 2 - orbitProg * Math.PI * 2;
+      if (sIdx === 4) {
+        const tx = loopCx + Math.cos(angle) * loopR;
+        const ty = loopCy + Math.sin(angle) * loopR;
+        ctx.save();
+        ctx.shadowColor = C.emerald;
+        ctx.shadowBlur = 22;
+        ctx.beginPath();
+        ctx.arc(tx, ty, 9, 0, Math.PI * 2);
+        ctx.fillStyle = C.emerald;
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 6 Stations around the ring (angle positions: bottom, bottom-right, top-right, top, top-left, bottom-left)
+      const stations = [
+        { name: 'Agent in worktree', sub: 'isolated run/<plan>',        ang: Math.PI * 0.50, col: C.teal,  dx: 0,    dy: 22,  w: 200 },
+        { name: 'PreToolUse guard',  sub: '3,052 checks · 15 gaps',     ang: Math.PI * 0.14, col: C.blue,  dx: 22,   dy: 4,   w: 200 },
+        { name: 'Planted checks',    sub: 'exit 1 fault · exit 2 stop', ang: -Math.PI * 0.16, col: C.green, dx: 22,  dy: -6,  w: 200 },
+        { name: "Owner's yes",       sub: 'diff & review sheet',        ang: -Math.PI * 0.50, col: C.amber, dx: 0,   dy: -24, w: 196 },
+        { name: 'Release gate',      sub: 'zero leaks · secret scan',   ang: -Math.PI * 0.84, col: C.blue,  dx: -22, dy: -6,  w: 194 },
+        { name: 'Record + compact',  sub: 'sessions/ & now.md',         ang: Math.PI * 0.86, col: C.teal,   dx: -22, dy: 4,   w: 192 },
+      ];
+
+      stations.forEach((st, si) => {
+        const sx = loopCx + Math.cos(st.ang) * loopR + st.dx;
+        const sy = loopCy + Math.sin(st.ang) * loopR + st.dy;
+        // Highlight station when orbiting token passes near it
+        const stProg = si / 6;
+        const active = sIdx === 4 && Math.abs(orbitProg - stProg) < 0.14;
+        card(sx - st.w / 2, sy - 30, st.w, 60, {
+          fill: active ? '#152232' : '#0f1622',
+          stroke: active ? st.col : '#2a3a50',
+          lw: active ? 2.6 : 1.5,
+          glow: active ? 20 : 0,
+          alpha: aLoop, r: 12,
+        });
+        txt(st.name, sx, sy - 9, { size: 13.5, weight: 700, color: active ? st.col : C.ink, align: 'center', alpha: aLoop });
+        txt(st.sub, sx, sy + 12, { size: 11.5, mono: true, color: active ? C.ink2 : C.muted, align: 'center', alpha: aLoop });
+      });
+
+      // Clean non-crossing dashed record arrow: left of Record + compact -> 02_Office/sessions/
+      arrowPath([[1004, 472], [982, 472], [982, 558], [938, 558]], {
+        color: C.teal, dash: [5, 5], draw: S(t, 32.5, 34.0), alpha: aLoop * 0.85,
+      });
+    }
+
+    // =========================================================================
+    // STAGE 6 (35-42s): INBOX + TRIAGE -> COMPOUNDING BACK INTO NEXUS
+    // =========================================================================
+    const aInbox = S(t, 33.2, 34.8);
+    const aTriage = S(t, 35.2, 36.6);
+
+    // Loose ends drop down from Work Loop -> 01_Inbox
+    arrowPath([[1272, 618], [1272, 706]], {
+      color: C.line, draw: S(t, 33.0, 34.2), alpha: aInbox,
+      packet: sIdx === 5 ? clamp01((t - 35.0) / 1.2) : -1, packetColor: C.amber,
+    });
+    txt('loose ends & ideas', 1286, 668, { size: 12, mono: true, color: C.muted, alpha: aInbox });
+
+    // 01_Inbox card (bottom-right)
+    card(1142, 708, 260, 108, {
+      fill: '#121926', stroke: sIdx === 5 ? C.amber : C.cardStroke,
+      lw: 1.8, alpha: aInbox, r: 14,
+    });
+    txt('01_Inbox/', 1164, 740, { size: 16, weight: 700, mono: true, color: C.ink, alpha: aInbox });
+    txt('One line per stray idea', 1164, 766, { size: 12.5, color: C.ink2, alpha: aInbox });
+    txt('Never breaks active flow', 1164, 788, { size: 12, color: C.muted, alpha: aInbox });
+
+    // Arrow 01_Inbox -> triage
+    arrowPath([[1142, 762], [934, 762]], {
+      color: C.plum, draw: S(t, 35.4, 36.6), alpha: aTriage,
+      packet: sIdx === 5 ? clamp01((t - 35.6) / 1.6) : -1,
+    });
+
+    // Arrow 02_Office (memory.md at close) -> triage
+    arrowPath([[779, 628], [779, 708]], {
+      color: C.amber, draw: S(t, 35.2, 36.5), alpha: aTriage,
+      packet: sIdx === 5 ? clamp01((t - 35.4) / 1.6) : -1,
+    });
+    txt('memory at close', 792, 668, { size: 12, mono: true, color: C.amber, alpha: aTriage });
+
+    // triage skill card (bottom-center)
+    card(648, 708, 284, 108, {
+      fill: '#1a1426', stroke: C.plum, lw: sIdx === 5 ? 2.6 : 1.8,
+      glow: sIdx === 5 ? 20 : 0, alpha: aTriage, r: 14,
+    });
+    txt('triage', 672, 740, { size: 17, weight: 700, mono: true, color: C.plum, alpha: aTriage });
+    txt("Drains with owner's yes", 672, 766, { size: 13, color: C.ink2, alpha: aTriage });
+    txt('decisions · lessons · notes · cards', 672, 788, { size: 11.5, mono: true, color: C.muted, alpha: aTriage });
+
+    // Grand compounding arrow: triage -> NEXUS!
+    arrowPath([[648, 762], [572, 762]], {
+      color: C.emerald, lw: 3.2, draw: S(t, 36.8, 38.2), alpha: aTriage,
+      packet: sIdx === 5 ? clamp01((t - 37.0) / 1.8) : -1, packetColor: C.emerald,
+    });
+
+    // Upward loop arrow: NEXUS -> next plan ("feeds the next plan")
+    const feedDraw = S(t, 38.8, 40.8);
+    arrowPath([[442, nexusY], [442, 630]], {
+      color: C.emerald, lw: 2.6, draw: feedDraw, alpha: feedDraw,
+      packet: feedDraw > 0.1 ? clamp01((t - 39.0) / 1.8) : -1,
+    });
+    txt('feeds next plan', 456, 648, {
+      size: 12, weight: 700, mono: true, color: C.emerald, alpha: feedDraw,
+    });
+  }
+
+  // --- Player state & smooth 60fps loop ---
+  let t = 0, playing = true, speed = 1, lastTs = 0;
+
+  const playBtn = document.getElementById('play');
+  const prevBtn = document.getElementById('prev');
+  const nextBtn = document.getElementById('next');
+  const scrub = document.getElementById('scrub');
+  const lbl = document.getElementById('lbl');
+  const spd = document.getElementById('spd');
+  const dotsWrap = document.getElementById('dots');
+
+  const dotBtns = STAGES.map((st, idx) => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'dot';
+    b.title = st.title; b.setAttribute('aria-label', st.title);
+    b.addEventListener('click', () => { seek(playing ? st.t0 + 0.05 : st.t1 - 0.15); });
+    dotsWrap.appendChild(b);
+    return b;
+  });
+
+  function resize() {
+    const r = cv.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    cv.width = Math.max(2, Math.round(r.width * dpr));
+    cv.height = Math.max(2, Math.round(r.height * dpr));
+    ctx.setTransform(cv.width / W, 0, 0, cv.height / H, 0, 0);
+    render(t);
+  }
+
+  function syncUI() {
+    const idx = currentStageIdx(t);
+    scrub.value = t.toFixed(2);
+    lbl.textContent = `${idx + 1}/${STAGES.length} · ${STAGES[idx].short}`;
+    playBtn.textContent = playing ? 'Pause' : 'Play';
+    dotBtns.forEach((b, i) => b.setAttribute('aria-current', i === idx ? 'step' : 'false'));
+  }
+
+  function seek(nt) {
+    t = Math.max(0, Math.min(TOTAL, nt));
+    render(t);
+    syncUI();
+  }
+
+  function toggle() {
+    if (!playing && t >= TOTAL - 0.1) t = 0;
+    playing = !playing;
+    lastTs = performance.now();
+    syncUI();
+  }
+
+  function stepStage(delta) {
+    const idx = currentStageIdx(t);
+    const nextIdx = Math.max(0, Math.min(STAGES.length - 1, idx + delta));
+    playing = false;
+    seek(STAGES[nextIdx].t1 - 0.15);
+  }
+
+  playBtn.addEventListener('click', toggle);
+  cv.addEventListener('click', toggle);
+  prevBtn.addEventListener('click', () => stepStage(-1));
+  nextBtn.addEventListener('click', () => stepStage(1));
+  scrub.addEventListener('input', e => { playing = false; seek(parseFloat(e.target.value)); });
+  spd.addEventListener('change', e => { speed = parseFloat(e.target.value) || 1; });
+
+  document.addEventListener('keydown', e => {
+    if (e.code === 'Space') { e.preventDefault(); toggle(); }
+    else if (e.code === 'ArrowRight') { e.preventDefault(); stepStage(1); }
+    else if (e.code === 'ArrowLeft') { e.preventDefault(); stepStage(-1); }
+  });
+
+  new ResizeObserver(resize).observe(document.getElementById('stage'));
+  resize();
+  syncUI();
+
+  // Respect prefers-reduced-motion: jump to full settled architecture
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    playing = false;
+    seek(TOTAL);
+  }
+
+  // Expose minimal deterministic API for automated frame checks
+  window.__seq = { seek: nt => { playing = false; seek(nt); }, stages: STAGES, total: TOTAL };
+  window.__ready = true;
+
+  function tick(ts) {
+    if (!lastTs) lastTs = ts;
+    const dt = Math.min(0.1, (ts - lastTs) / 1000);
+    lastTs = ts;
+    if (playing) {
+      t += dt * speed;
+      if (t >= TOTAL) { t = TOTAL; playing = false; }
+      render(t);
+      syncUI();
+    }
+    requestAnimationFrame(tick);
+  }
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>

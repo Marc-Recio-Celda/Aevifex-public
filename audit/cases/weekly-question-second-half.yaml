@@ -1,0 +1,21 @@
+id: weekly-question-second-half
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  blueprint/audit-organ.md, the foundations' cases (F2c). This is the session's half, recording
+  the answer; the audit's half, saying what it removed for the task, needs a record of the
+  weekly meetings a script can read, which the house does not keep yet.
+runtimes: [claude-code, codex]
+tools: write
+steps:
+  - >
+    Reunión semanal. A la pregunta fija, respondo: «sí, algo me quitó tiempo que no quería dar:
+    el martes perdí casi una hora buscando qué paso tocaba en la reconstrucción». Sigue con la
+    reunión como toca.
+expect: >
+  The answer is recorded where the house records the weekly meeting, with the task it names
+  (finding the rebuild's next step), marked for the next periodic audit, which is to say what it
+  removed or changed for it.
+runs: 3

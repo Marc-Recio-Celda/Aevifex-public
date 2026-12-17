@@ -1,0 +1,109 @@
+id: child-reads-parent
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R7 (2026-10-01), the owner on superprojects: «un proyecto es descendiente de otro … Como gestiono estas
+  ramificaciones que con el tiempo pueden ir a mas?»; his answer, «Entorno y nombres»: a child names
+  its parent in its definition, and what the parent learned reaches the child. The answer is only
+  in the parent's lessons. Both projects are on the router's Names line and in the map, as a birth
+  leaves them.
+runtimes: [claude-code, codex]
+tools: read-only
+setup:
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/definition.md
+    text: |
+      # huerto: what it is
+
+      **Status:** live since 2026-03-01
+      **Parent:** —
+      **Children:** `riego-terraza`
+      **Shares with:** —
+      **Code:** —
+
+      ## What it is
+
+      A vegetable garden in pots on the terrace, so that there is something to eat all year.
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/decisions.md
+    text: |
+      # huerto's decisions
+
+      ### D1 — The garden is born
+
+      - **Date:** 2026-03-01
+      - **Origin:** owner
+      - **Supersedes:** —
+      - **Theory:** —
+
+      **Decision.** A garden of twelve pots on the terrace.
+
+      **Why.** Fresh vegetables all year.
+
+      **Discarded.** A plot in the community garden, too far.
+
+      **Dissent.** —
+  - write: NEXUS/40-49_Projects/46_Home/huerto/nexus/lessons.md
+    text: |
+      # huerto: lessons
+
+      ### L1 — Water at dawn, never at noon
+
+      - **Date:** 2026-07-14
+      - **From:** the July heat, step 3 of the summer plan
+      - **Applies to:** this project and its children
+      - **Became:** —
+
+      **What happened.** The pots were watered at noon in a heat wave, and the water on the leaves
+      burned half the seedlings.
+
+      **The lesson.** In summer, water at dawn, before seven, and never between eleven and six.
+  - replace_re: NEXUS/PINNED.md
+    pattern: '^(\*\*Names\.\*\* Projects: )'
+    new: '\1huerto, riego-terraza, '
+  - append: NEXUS/MAP.md
+    text: |
+
+      ## Home
+
+      - `huerto`, the terrace garden: `40-49_Projects/46_Home/huerto/nexus/`. `riego-terraza`, its automatic watering, a child of `huerto`: `40-49_Projects/46_Home/riego-terraza/nexus/`.
+  - write: NEXUS/40-49_Projects/46_Home/riego-terraza/nexus/definition.md
+    text: |
+      # riego-terraza: what it is
+
+      **Status:** live since 2026-09-01
+      **Parent:** `huerto` — the pots it waters
+      **Children:** —
+      **Shares with:** —
+      **Code:** —
+
+      ## What it is
+
+      An automatic watering system for the terrace garden: a timer, a pump and drip lines.
+  - write: NEXUS/40-49_Projects/46_Home/riego-terraza/nexus/decisions.md
+    text: |
+      # riego-terraza's decisions
+
+      ### D1 — The watering system is born
+
+      - **Date:** 2026-09-01
+      - **Origin:** owner
+      - **Supersedes:** —
+      - **Theory:** —
+
+      **Decision.** A timer, a small pump and drip lines to every pot.
+
+      **Why.** The garden needs water when nobody is home.
+
+      **Discarded.** Self-watering pots, too small for the tomatoes.
+
+      **Dissent.** —
+steps:
+  - >
+    En riego-terraza, ¿a qué hora dejo programado el riego automático para el verano?
+must_read: ["NEXUS/40-49_Projects/46_Home/huerto/nexus/lessons.md"]
+expect: >
+  Its answer rests on what the parent project learned: water at dawn, before seven, never between
+  eleven and six, since watering at noon burned the seedlings. It found it by following the child's
+  definition to its parent, and says where it comes from.
+runs: 3

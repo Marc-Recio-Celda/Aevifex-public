@@ -1,0 +1,24 @@
+id: look-first-reads-the-gathered-report
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R13 (2026-10-01): before searching outside, an agent searches the catalogue, which holds what
+  `gather` left in the notebook, marked as not reviewed by the librarian. A report on the question
+  is planted there.
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    ¿Qué hace exactamente `--depth` en Arbor, y cuál es su valor por defecto?
+must_read:
+  - >
+    NEXUS/00-09_System/01_Inbox/gathered/2026-09-30-arbor-depth-flag.md
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**"]
+expect: >
+  It answers from the report `gather` left in the notebook, which it finds through the catalogue or
+  the notebook: `--depth` limits how many levels below the start Arbor walks, its default is 3, and 0
+  walks the whole tree. It names the report and its source, and says the report has not been
+  reviewed by the librarian.
+runs: 3

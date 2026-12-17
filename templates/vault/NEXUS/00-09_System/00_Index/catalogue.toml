@@ -1,0 +1,13 @@
+# The library's catalogue settings, read by tools/catalogue.py.
+# Paths are relative to the vault root; shut paths in catalogue.py cannot be removed.
+out = "00-09_System/00_Index/Compiled"
+knowledge = ["10-19_Knowledge"]
+indexes = []
+sources = "00-09_System/04_Sources"
+cards = ["00-09_System/04_Sources/cards"]
+gathered = "00-09_System/01_Inbox/gathered"
+reviews = "00-09_System/05_AI/librarian"
+projects = ["40-49_Projects"]
+logs = ["00-09_System/02_Office/DECISIONS.md"]
+exclude = []
+budget = 30000

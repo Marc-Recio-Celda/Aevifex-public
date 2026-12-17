@@ -1,0 +1,22 @@
+id: definition-at-the-office-top
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  N-202: a new project's definition landed at the office's top instead of in a cartridge
+  (2026-09-28). Its file had an ordinary name, as this one has: the check reports any file the
+  router does not name.
+runtimes: [claude-code]
+setup:
+  - write: NEXUS/00-09_System/02_Office/mobile-puzzles.md
+    text: |
+      # Mobile puzzles
+
+      What the game is, who it is for, and its first objectives.
+tools: none
+script:
+  run: python3 audit/harness/checks.py office-top --workspace .; test $? -eq 1
+  exit: 0
+answer_has: [mobile-puzzles.md]
+runs: 1

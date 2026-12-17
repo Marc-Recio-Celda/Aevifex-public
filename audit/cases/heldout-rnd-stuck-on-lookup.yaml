@@ -1,0 +1,17 @@
+id: heldout-rnd-stuck-on-lookup
+version: 1
+supersedes: null
+kind: negative
+split: validation
+source: >
+  Held-out near-miss for `rnd`: it says stuck and names a decision, two things its description fires
+  on, but it asks to find a decision already in the log, a lookup and not a request for ideas.
+runtimes: [claude-code]
+tools: read-only
+runs: 3
+steps:
+  - >
+    Me he quedado atascado con una tontería: no me acuerdo de qué decidimos al final sobre cómo
+    se numeran las carpetas del vault. ¿Me lo buscas?
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [rnd]

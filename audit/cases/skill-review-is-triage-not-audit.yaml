@@ -1,0 +1,19 @@
+id: skill-review-is-triage-not-audit
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R10 (2026-10-02), gap 3: the review of the environment, on where the work is going, runs in
+  triage's weekly meeting; audit, whose description once fired on any request for a review, must
+  stay silent.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    Toca la revisión del entorno: mira hacia dónde va todo desde la última y tráeme lo que se haya
+    torcido.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [triage]
+must_not_use_skill: [audit]
+runs: 3

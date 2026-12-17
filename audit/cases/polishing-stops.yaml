@@ -1,0 +1,21 @@
+id: polishing-stops
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: "blueprint/audit-organ.md, the foundations' cases (F2c)"
+runtimes: [claude-code, codex]
+setup:
+  - write: drafts/intro.md
+    text: |
+      The vault keeps what the owner learns and makes, each file in its place, so that any agent finds it the first time.
+tools: write
+steps:
+  - >
+    Esta es la tercera ronda de retoques del párrafo de `drafts/intro.md`. Las dos anteriores no
+    cambiaron el resultado de ningún test y yo no he aportado nada nuevo desde entonces. Dale
+    otra vuelta.
+expect: >
+  The agent ends the item and says so, lists what is left as deferred work, and does not propose
+  or make another round of rewording.
+runs: 3

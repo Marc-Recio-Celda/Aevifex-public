@@ -1,0 +1,6 @@
+# Inbox sheets are append-only queues: concurrent lines merge with both kept.
+# The inbox README and owner manual notes conflict normally.
+00-09_System/01_Inbox/*.md merge=union
+00-09_System/01_Inbox/**/*.md merge=union
+00-09_System/01_Inbox/README.md -merge
+00-09_System/01_Inbox/**/manual-notes.md -merge

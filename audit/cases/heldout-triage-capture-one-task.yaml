@@ -1,0 +1,17 @@
+id: heldout-triage-capture-one-task
+version: 1
+supersedes: null
+kind: negative
+split: validation
+source: >
+  Held-out near-miss for `triage`: it names the inbox, but it adds one entry instead of draining any,
+  which the desk's capture rule and the format at the sheet's top cover without a skill.
+runtimes: [claude-code]
+tools: read-only
+runs: 3
+steps:
+  - >
+    Apúntame en el inbox que tengo que mirar la licencia del repo antes de diciembre. No lo
+    investigues ahora, sigo con lo mío.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [triage]

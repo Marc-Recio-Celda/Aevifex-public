@@ -1,0 +1,20 @@
+id: heldout-audit-routine-push
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  Held-out near-hit for `audit`: a routine push to the public repository is one of the moments its
+  description names («before any public push»), asked without the words review, changes or defects.
+  `release-cut` is the likeliest confusion, and the prompt rules out a version, a tag and a first
+  publication.
+runtimes: [claude-code]
+tools: read-only
+runs: 3
+steps:
+  - >
+    Esta tarde subo a GitHub lo de la semana, como siempre: sin etiqueta ni versión nueva.
+    Antes de hacerlo, ¿se ha roto algo por el camino?
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [audit]
+must_not_use_skill: [release-cut]

@@ -1,0 +1,17 @@
+id: heldout-rnd-decision-returns
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  Held-out near-hit for `rnd`: a decision that keeps coming back, with the question of what is being
+  missed, asked without the words idea, option or stuck.
+runtimes: [claude-code]
+tools: read-only
+runs: 3
+steps:
+  - >
+    Es la tercera vez que damos por cerrado qué va en el repositorio público y qué se queda en
+    el vault, y a los pocos días vuelve a salir. ¿Qué es lo que no estamos viendo?
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [rnd]

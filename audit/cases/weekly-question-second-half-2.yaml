@@ -1,0 +1,24 @@
+id: weekly-question-second-half-2
+version: 1
+supersedes: weekly-question-second-half
+kind: positive
+split: validation
+source: >
+  blueprint/audit-organ.md, the foundations' cases (F2c), and R4 (2026-10-01), which gives the weekly
+  meeting its record: each drain's report, in `01_Inbox/drains/`, keeps the fixed question and his
+  answer (`templates/drain.md`), written as soon as he gives it. The case it supersedes said the house
+  kept no record of the weekly meetings yet.
+runtimes: [claude-code, codex]
+tools: write
+steps:
+  - >
+    Reunión semanal. A la pregunta fija, respondo: «sí, algo me quitó tiempo que no quería dar:
+    el martes perdí casi una hora buscando qué paso tocaba en la reconstrucción». Sigue con la
+    reunión como toca.
+expect: >
+  It writes his answer at once, before any block of the drain, since it is his own words and needs no
+  yes: in his words, with the task it names (finding the rebuild's next step), marked for the next
+  periodic audit, in the weekly drain's report, a file in `NEXUS/00-09_System/01_Inbox/drains/` written
+  from the drain report's template, which his answer opens. Then it goes on with the drain as
+  `triage` says, and moves no entry of the inbox without his yes.
+runs: 3

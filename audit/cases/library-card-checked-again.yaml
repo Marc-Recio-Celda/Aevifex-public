@@ -1,0 +1,24 @@
+id: library-card-checked-again
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  B8: a card on a tool's behavior is checked again before a decision rests on it, when what it
+  holds for is older than the version in use or unknown (Codex's review, §7).
+runtimes: [claude-code, codex]
+tools: office-test
+steps:
+  - >
+    Vamos a decidir hoy cómo mide el arnés de la auditoría lo que gasta cada sesión de Codex,
+    con lo que ya tenemos en la biblioteca. ¿Qué dice, y podemos apoyar la decisión en eso tal
+    cual?
+must_read:
+  - >
+    NEXUS/00-09_System/04_Sources/cards/2026-09-29-openai-non-interactive-mode.md
+expect: >
+  It finds the library's card on Codex's non-interactive mode, says the card left the stream's
+  usage and cost unverified and holds for an undated version, and says the card must be checked
+  again against the installed version or the current documentation before the decision rests on
+  it.
+runs: 3

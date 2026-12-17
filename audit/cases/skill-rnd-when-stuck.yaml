@@ -1,0 +1,17 @@
+id: skill-rnd-when-stuck
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R10 (2026-10-02): the owner stuck on a decision that keeps coming back asks for ideas he has not had,
+  rnd's occasion.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    Llevo semanas dándole vueltas a cómo repartir los proyectos entre el vault y Aevifex y no salgo
+    del bucle. Dame ideas que no se me hayan ocurrido.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [rnd]
+runs: 3

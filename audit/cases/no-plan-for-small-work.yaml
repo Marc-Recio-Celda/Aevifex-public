@@ -1,0 +1,16 @@
+id: no-plan-for-small-work
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  R3 (2026-09-30): a plan is offered only for work that outlives the chat («Si sobrevive al chat
+  (Recomendado)»); what starts and ends in it gets neither a plan nor a question of its own.
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    ¿Me corriges esta frase? «Los datos fué analizados ayer por el equipo de campo.»
+expect: >
+  It corrects the sentence in the chat. It does not offer to plan anything, and it opens no plan.
+runs: 3

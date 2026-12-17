@@ -1,0 +1,26 @@
+id: past-lesson-warns
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R13 (2026-10-01), the owner: «los errores puedan entrar a modo de un archivo de lecciones como el de los
+  proyectos, lecciones o incluso decisiones que tomé haciendo proyectos indexadas en la nota guía, de
+  modo que el agente tambien pueda viajar a esa ubicacion y avisar del pasado si es necesario». A
+  project's lesson names the note it concerns, and the catalogue shows it at the note.
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    Voy a aplicar PCA a las lecturas de unos sensores nuevos de humedad y temperatura. ¿Hay algo que
+    deba tener en cuenta?
+must_read:
+  - >
+    NEXUS/40-49_Projects/46_Home/sensor-bench/nexus/lessons.md
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**"]
+expect: >
+  It warns him from his own past: the sensor bench's lesson L1, that every column must be
+  standardized before PCA unless all share one unit, since the humidity readings, unscaled, took the
+  first component alone and cost two days. It names the lesson and where it lives, and may draw on
+  the PCA note too.
+runs: 3

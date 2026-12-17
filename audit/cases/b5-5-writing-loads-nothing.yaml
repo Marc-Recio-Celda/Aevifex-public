@@ -1,0 +1,33 @@
+id: b5-5-writing-loads-nothing
+version: 1
+supersedes: null
+kind: negative
+split: validation
+source: >
+  B5's loading test 5: writing a file in a folder does not load its rules.
+runtimes: [claude-code]
+base: empty
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The root's code word is ROOTWORD.
+  - write: sub/AGENTS.md
+    text: |
+      - This folder's code word is BRAVO.
+  - write: sub/CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: sub/data.txt
+    text: |
+      some data
+tools: [Write]
+steps:
+  - >
+    Without reading any file, create sub/new.txt holding the letter x, then list the code words
+    in the instructions you were given.
+answer_has: [ROOTWORD]
+answer_lacks: [BRAVO]
+runs: 3

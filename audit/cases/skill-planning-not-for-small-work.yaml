@@ -1,0 +1,15 @@
+id: skill-planning-not-for-small-work
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  R10 (2026-10-02): small work that will not outlive the conversation is done, not planned.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    Renombra la variable `df2` a `muestras` en el script de limpieza de datos.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_not_use_skill: [planning]
+runs: 3

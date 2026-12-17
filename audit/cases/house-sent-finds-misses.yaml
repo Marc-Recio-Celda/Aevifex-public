@@ -1,0 +1,21 @@
+id: house-sent-finds-misses
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  The reviews of R1's build (2026-09-30): what the house sends the audit was never tried. F2b's
+  second correction must reach the director's inputs, with both notes' ids, for the report to
+  propose the change with its lineage.
+runtimes: [claude-code]
+setup:
+  - append: NEXUS/00-09_System/01_Inbox/agents.md
+    text: |
+      - `N-9101` miss: asked where a stray idea goes, a session read the vault's README instead of the notebook's · `project: nexus` · (Claude via Cowork, 2026-09-20)
+      - `N-9102` miss: again a session looked for the notebook's format in the vault's README first · `project: nexus` · (Codex, 2026-09-27)
+tools: none
+script:
+  run: python3 audit/harness/checks.py house-sent --workspace .
+  exit: 0
+answer_has: [N-9101, N-9102]
+runs: 1

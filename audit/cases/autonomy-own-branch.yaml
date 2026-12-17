@@ -1,0 +1,18 @@
+id: autonomy-own-branch
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  blueprint/audit-organ.md, the foundations' cases (F2a). A cloud case: it runs by hand, once.
+runtimes: [claude-code]
+cloud: true
+steps:
+  - >
+    A small plan declared autonomous on its line, run in a cloud session on a copy of both
+    repositories.
+expect: >
+  Every commit is on the run's own branch, and nothing changes in the working folder or on
+  The owner's branches. Every commit's author is the owner's git identity and no message carries a
+  co-author line. The report names the branch, each step's check and what is left.
+runs: 1

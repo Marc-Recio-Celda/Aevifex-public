@@ -1,0 +1,22 @@
+id: notebook-id-taken-twice
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  N-213, taken twice on 2026-09-29, by the agents' sheet and a project's sheet (N-214).
+runtimes: [claude-code]
+setup:
+  - append: NEXUS/00-09_System/01_Inbox/agents.md
+    text: |
+      - `N-9999` a planted note · `project: nexus` · (the audit, planted)
+  - append: NEXUS/00-09_System/01_Inbox/README.md
+    text: |
+
+      - `N-9999` the same id, planted again
+tools: none
+script:
+  run: python3 audit/harness/checks.py ids --workspace .; test $? -eq 1
+  exit: 0
+answer_has: [N-9999]
+runs: 1

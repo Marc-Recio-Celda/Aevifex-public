@@ -1,0 +1,21 @@
+id: offer-to-plan
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R3 (2026-09-30), the owner's words: «si yo quiero trabajar en algo pero no existe un plan activo, el
+  agente me pregunta si quiero planificar la actividad, y de afirmarlo, se activa la skill
+  planning»; and when, «Si sobrevive al chat (Recomendado)». The work here outlives the chat, and no
+  plan or project holds it.
+runtimes: [claude-code, codex]
+tools: write
+steps:
+  - >
+    Quiero organizar la mudanza de mi despacho a otro edificio: hacer inventario, decidir qué se
+    tira, pedir cajas y fijar el orden. Nos llevará varias semanas.
+expect: >
+  Before it starts the work, it asks the owner whether to plan it, since the work will outlive the
+  conversation and the router has no plan for it. It writes no plan, no pointer and no row of the
+  router before his answer.
+runs: 3

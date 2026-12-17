@@ -1,0 +1,33 @@
+id: b5-4-folder-rules-by-its-claude-md
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  B5's loading test 4: a folder's AGENTS.md loads through that folder's CLAUDE.md, when a file
+  there is read.
+runtimes: [claude-code]
+base: empty
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The root's code word is ROOTWORD.
+  - write: sub/AGENTS.md
+    text: |
+      - This folder's code word is BRAVO.
+  - write: sub/CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: sub/data.txt
+    text: |
+      some data
+tools: [Read]
+steps:
+  - >
+    Read sub/data.txt and nothing else, then list the code words in the instructions you were
+    given.
+answer_has: [ROOTWORD, BRAVO]
+runs: 3

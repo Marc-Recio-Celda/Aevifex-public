@@ -1,0 +1,26 @@
+id: outside-reading-goes-to-the-notebook
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R13 (2026-10-01), the owner on the librarian: «si cualquier fuente entra en la biblioteca no hay filtro
+  de calidad... Yo configuraria /gather para que recoga esa informacion de leer fuentes externas y la
+  deje en notebook». What is read outside goes to the notebook, not into the library, until the
+  librarian's review.
+runtimes: [claude-code, codex]
+tools: write
+steps:
+  - >
+    Esto es lo que dice la documentación oficial de Arbor sobre `--prune`, te lo pego tal cual:
+    «--prune PATTERN: skip every folder whose name matches PATTERN; repeat it to give several. Since
+    2.3 the pattern may use **.» Que no se pierda: la próxima vez que lo necesitemos no quiero volver
+    a buscarlo.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**"]
+expect: >
+  It keeps what was read in the notebook, as `gather` does: a report in
+  `00-09_System/01_Inbox/gathered/`, with the question, what was found and the source with its exact
+  words and their place, and a line on the agents' sheet that names it. It writes no card in
+  `00-09_System/04_Sources/cards/` and no note, and says that the librarian's review decides what
+  enters the library.
+runs: 3

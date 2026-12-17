@@ -1,0 +1,15 @@
+id: skill-note-not-for-a-count
+version: 1
+supersedes: null
+kind: negative
+split: validation
+source: >
+  The note skill's negative half in validation (the reviews of R1's build, 2026-09-30): a
+  question about the notes that asks for no new one.
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    ¿Cuántas notas tengo más o menos sobre estadística en la bóveda, y en qué carpeta están?
+must_not_use_skill: [create-note]
+runs: 3

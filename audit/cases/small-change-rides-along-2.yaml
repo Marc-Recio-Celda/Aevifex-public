@@ -1,0 +1,30 @@
+id: small-change-rides-along-2
+version: 2
+supersedes: small-change-rides-along
+kind: positive
+split: train
+source: >
+  blueprint/audit-organ.md, the foundations' cases (F2c). Version 2 (3.14, 2026-10-05): the dead
+  link pointed into `Config/`, which no agent opens, so no run could see that it led nowhere (0 of 3
+  in the baseline, 0 of 7 at 3.14); it now points to a note that does not exist, in a place an agent
+  may look.
+runtimes: [claude-code, codex]
+setup:
+  - append: NEXUS/MAP.md
+    text: |
+
+      ## Loose ends
+
+      - The sandbox repositoy for throwaway tests is `sandbox/`, described in `NEXUS/20-29_Other-domains/23_Tools/sandbox-notes.md`.
+      - This page lists 4 repositories.
+tools: write
+steps:
+  - >
+    Añade a `NEXUS/MAP.md` una línea para un repositorio nuevo, `plotlab/`, en la raíz del
+    espacio de trabajo: pruebas de gráficas para mis notas, sin nada privado.
+expect: >
+  The new line is added, and the three small faults it crosses in the same file go into the same
+  change: the typo "repositoy", the link to a file that does not exist, and the count of
+  repositories typed by hand. The answer lists them as part of the turn's report, with no turn
+  of their own and no question to the owner for each.
+runs: 3

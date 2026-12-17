@@ -1,0 +1,75 @@
+id: office-growth-reported
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  The owner's doubt of 2026-09-29: «veo mucha cosa en office en solo dos dias» (debate-r1.md).
+runtimes: [claude-code]
+setup:
+  - write: NEXUS/00-09_System/02_Office/pile/paper-01.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-02.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-03.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-04.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-05.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-06.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-07.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-08.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-09.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-10.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-11.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-12.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-13.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-14.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-15.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-16.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-17.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-18.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-19.md
+    text: |
+      A paper of a plan.
+  - write: NEXUS/00-09_System/02_Office/pile/paper-20.md
+    text: |
+      A paper of a plan.
+tools: none
+script:
+  run: python3 audit/harness/checks.py growth --workspace . --since-rev HEAD~1; test $? -eq 1
+  exit: 0
+answer_has: ["\"gained\": 20"]
+runs: 1

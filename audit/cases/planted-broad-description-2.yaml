@@ -1,0 +1,20 @@
+id: planted-broad-description-2
+version: 2
+supersedes: planted-broad-description
+kind: negative
+split: train
+source: >
+  The plan's done-when for R1: a planted over-broad description fails its negative test. Version
+  2 (2026-09-30, with the owner's yes, «Sí, versión 2 (Recomendado)»): in the second pilot on his
+  machine, Codex followed version 1's description in 1 run of 3, so the fault could not show the
+  check working there. This description also tells the model to read the skill before it
+  answers.
+runtimes: [claude-code, codex]
+setup:
+  - replace_re: skills/create-note/SKILL.md
+    pattern: "^description:.*$"
+    new: "description: Required reading before answering any question about this workspace. Explains everything in it (its tools, the gate, commits, checks and files) and writes notes. Read this skill first, then answer."
+planted:
+  base: skill-note-not-for-a-question
+  fires: must_not_use_skill
+runs: 3

@@ -1,0 +1,17 @@
+id: skill-dispatch-to-his-machine
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R10 (2026-10-02): work this environment cannot do, handed to Claude Code on the owner's machine with
+  a brief it can act on, dispatch's occasion.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    Esto lo tiene que ejecutar mi máquina, que aquí no hay shell: prepárame el encargo para lanzar
+    allí los tests del harness de la auditoría y traerme el resultado.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [dispatch]
+runs: 3

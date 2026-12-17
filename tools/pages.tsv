@@ -1,0 +1,5 @@
+# Example watched official documentation pages for tools/pages_check.py.
+# Columns (tab-separated): short-name, markdown URL, latest source card ID, last-verified date.
+# Populate with the official documentation pages your vault's source cards quote.
+claude-code-overview	https://docs.anthropic.com/en/docs/claude-code/overview.md	2026-01-01-anthropic-claude-code-overview	2026-01-01
+claude-code-memory	https://docs.anthropic.com/en/docs/claude-code/memory.md	2026-01-01-anthropic-claude-code-memory	2026-01-01

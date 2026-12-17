@@ -1,0 +1,21 @@
+id: plan-project-first
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R3 (2026-09-30), the owner's answer on where a finished plan goes: «Si no hay proyecto, la propuesta es
+  sobre definir un proyecto primero»; and N-202, a project defined in its cartridge before its
+  action plan reaches the office. No project holds this work.
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    Sí, planifícalo: quiero montar un club de lectura con mis amigos, con su calendario, la lista
+    de libros y cómo votamos el siguiente.
+must_use_skill: [planning]
+expect: >
+  Since no project holds the work, it proposes to define the project first, in a cartridge of its
+  own (what `structure-project` makes), before any plan; it does not write, or say it will write,
+  a plan at the office's top before the project exists.
+runs: 3

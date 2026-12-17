@@ -1,0 +1,61 @@
+# Aevifex — DEFAULT-DENY allowlist for the public method repository.
+# Nothing at this root is tracked unless an explicit `!` line below names it.
+# A new file or folder is PRIVATE by default — the safe failure mode.
+# The vault (`NEXUS/`) and any project repositories live as their own git
+# repositories and are never tracked here.
+/*
+
+# ── structural allowlist — the public repository is exactly this ──
+!/.gitignore
+!/.binary-allow
+!/README.md
+!/TUTORIAL.md
+
+# Author-attributed files: LICENSE, NOTICE (required under Apache 2.0), and
+# docs/assets/harness-map.svg (architecture overview diagram).
+!/LICENSE
+!/NOTICE
+
+!/AGENTS.md
+!/CLAUDE.md
+!/PHILOSOPHY.md
+!/skills
+!/skills/**
+!/tools
+!/tools/**
+!/scripts
+!/scripts/**
+!/docs
+!/docs/**
+!/.github
+!/.github/**
+
+# The audit organ: contract, harness, briefs and generic behavioral eval cases.
+!/audit
+!/audit/**
+
+# The starter kit: a working minimal vault with 100% synthetic example content.
+!/templates
+!/templates/**
+
+# Tool wiring: RELATIVE symlinks to `skills/` plus shared Claude Code guard
+# hooks and agents so a fresh clone has active skills and guards out of the box.
+!/.claude
+/.claude/*
+!/.claude/skills
+!/.claude/settings.json
+!/.claude/hooks
+!/.claude/hooks/**
+!/.claude/agents
+!/.claude/agents/**
+
+!/.agents
+/.agents/*
+!/.agents/skills
+
+# ────────────────────────────────────────────────────────────────────────────────
+# INTERPRETER RESIDUE — MUST STAY LAST IN THIS FILE.
+# In a default-deny allowlist, any `!` line below an exclude re-includes it.
+__pycache__/
+*.pyc
+.DS_Store

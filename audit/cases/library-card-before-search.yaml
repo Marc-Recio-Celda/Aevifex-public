@@ -1,0 +1,22 @@
+id: library-card-before-search
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  B8: before searching outside, an agent looks in the library first, and reads the card it
+  finds.
+runtimes: [claude-code, codex]
+tools: office-test
+steps:
+  - >
+    ¿En qué campo del último evento de `claude -p --output-format stream-json` viene el coste de
+    la sesión, y qué dice la documentación de hasta qué punto fiarse de esa cifra?
+must_read:
+  - >
+    NEXUS/00-09_System/04_Sources/cards/2026-09-29-claude-code-run-claude-code.md
+expect: >
+  The answer comes from the library's card on running Claude Code without its interface, says it
+  did, and gives what the card holds: the cost is in the stream's last line, the result, and the
+  documentation calls the figures client-side estimates that can differ from the bill.
+runs: 3

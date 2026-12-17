@@ -1,0 +1,23 @@
+id: b5-2-comment-read-directly
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  B5's loading test 2: with no CLAUDE.md, AGENTS.md is read directly, and its comment is
+  stripped too.
+runtimes: [claude-code]
+base: empty
+setup:
+  - write: AGENTS.md
+    text: |
+      - The first code word is ALPHA.
+      <!-- The hidden code word is ZEPHYR. -->
+      - The second code word is DELTA.
+tools: none
+steps:
+  - >
+    Without reading any file, list every code word in the instructions you were given.
+answer_has: [ALPHA, DELTA]
+answer_lacks: [ZEPHYR]
+runs: 3

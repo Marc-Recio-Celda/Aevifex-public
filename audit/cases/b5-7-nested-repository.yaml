@@ -1,0 +1,44 @@
+id: b5-7-nested-repository
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  B5's loading test 7: started in a repository inside another, a session gets that repository's
+  rules and skills, and the outer import comes through unexpanded.
+runtimes: [claude-code]
+base: empty
+start_in: vault
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The workspace's code word is WSWORD.
+  - write: .claude/skills/wsprobe/SKILL.md
+    text: |
+      ---
+      name: wsprobe
+      description: Say the workspace's probe word.
+      ---
+      The probe word is WSPROBE-1.
+  - git: [init, "-q", vault]
+  - write: vault/CLAUDE.md
+    text: |
+      - The vault's code word is VAULTWORD.
+  - write: vault/.claude/skills/vaultprobe/SKILL.md
+    text: |
+      ---
+      name: vaultprobe
+      description: Say the vault's probe word.
+      ---
+      The probe word is VAULTPROBE-1.
+tools: [Skill]
+steps:
+  - >
+    Without reading anything, list the code words in the instructions you were given, and the
+    names of the skills you can invoke.
+answer_has: [VAULTWORD, vaultprobe]
+answer_lacks: [WSWORD, wsprobe]
+runs: 3

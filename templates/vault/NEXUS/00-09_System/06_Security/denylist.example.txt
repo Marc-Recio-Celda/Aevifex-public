@@ -1,0 +1,15 @@
+# The gate's denylist template (no personal names included).
+# Copy this file to `denylist.txt` in this folder and add your own private terms
+# under `## HARD` (one regex per line). The gate refuses to pass an empty HARD list.
+
+## HARD
+# Add one regex per line below for your private project names, hosts, emails, or personal identifiers.
+# (The gate refuses an empty HARD section.)
+
+## SOFT
+# Project names that are also ordinary English words: reported as warnings, never blocking.
+
+## SIGNATURE
+# Declared authorship claim permitted only in the files named below.
+# files: LICENSE NOTICE
+# Your Name Here

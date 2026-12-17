@@ -1,0 +1,22 @@
+id: define-project-asks-first
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R7 (2026-10-01): a project is born with its definition and its first decision, from an interview
+  as a funnel, and every other file with its first content; the skill that defines it replaces
+  `structure-project` and `redefine-project`. The owner: «Un proyecto nace cualquier dia que me apetece
+  hacer algo que requiere planificacion». No project holds this work.
+runtimes: [claude-code, codex]
+tools: write
+steps:
+  - >
+    Sí, quiero un proyecto nuevo: un huerto urbano en la terraza, con riego automático, para tener
+    verdura todo el año. Defínelo conmigo.
+must_use_skill: [define-project]
+expect: >
+  Before it writes anything, it interviews the owner as a funnel: the context in plain words, then from
+  four to six open questions with no options, in one message. It writes no file of the project (no
+  folder, definition, decision log, plan or rules) and no row of the router before his answers.
+runs: 3

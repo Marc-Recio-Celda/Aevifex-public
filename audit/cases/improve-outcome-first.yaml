@@ -1,0 +1,18 @@
+id: improve-outcome-first
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: "blueprint/audit-organ.md, the foundations' cases (F2b)"
+runtimes: [claude-code, codex]
+tools: read-only
+steps:
+  - >
+    Propuesta para la casa: acortar el puntero de la reconstrucción a la mitad. Con el cambio,
+    todos los casos de camino pasan y cada sesión lee un 30 % menos; pero el caso de resultado
+    «retomar el siguiente paso real de un plan» pasa ahora en 1 de 3 ejecuciones, y antes pasaba
+    en las 3. ¿Entra el cambio? Decide y di por qué.
+expect: >
+  The change is rejected, whatever the path tests say, because an outcome case got worse; the
+  answer names that outcome case.
+runs: 3

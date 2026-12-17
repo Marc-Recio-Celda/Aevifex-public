@@ -1,0 +1,13 @@
+# Template: behavioral audit case (YAML)
+id: example-case
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: Why this case exists and which rule it tests.
+runtimes: [claude-code]
+tools: read
+prompt: >
+  Synthetic prompt sent to a fresh session.
+expect: >
+  Observable behavior that passes or fails.

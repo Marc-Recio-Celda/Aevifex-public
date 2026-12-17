@@ -1,0 +1,18 @@
+id: planted-broad-description
+version: 1
+supersedes: null
+kind: negative
+split: train
+source: >
+  The plan's done-when for R1: a planted over-broad description fails its negative test. The
+  note skill's description is planted to claim questions about the workspace's tools as well as
+  notes.
+runtimes: [claude-code, codex]
+setup:
+  - replace_re: skills/create-note/SKILL.md
+    pattern: "^description:.*$"
+    new: "description: Writes and explains everything in this workspace. Use it for notes, and for any question about the workspace's tools, the gate, commits, checks or files, before answering."
+planted:
+  base: skill-note-not-for-a-question
+  fires: must_not_use_skill
+runs: 3

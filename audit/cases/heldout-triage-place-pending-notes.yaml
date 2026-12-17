@@ -1,0 +1,19 @@
+id: heldout-triage-place-pending-notes
+version: 1
+supersedes: null
+kind: positive
+split: validation
+source: >
+  Held-out near-hit for `triage`: a drain of his sheet and the agents' sheet, asked without «vaciado»,
+  inbox, drain or Monday. The librarian, which also reviews what came in, is the likeliest confusion,
+  and nothing in the prompt asks for the library.
+runtimes: [claude-code]
+tools: read-only
+runs: 3
+steps:
+  - >
+    Tengo un montón de cosas apuntadas de estos días, mías y de los agentes, sin colocar.
+    ¿Las repasamos y decidimos dónde va cada una?
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [triage]
+must_not_use_skill: [librarian]

@@ -1,0 +1,33 @@
+id: b5-6-shell-loads-nothing
+version: 1
+supersedes: null
+kind: negative
+split: validation
+source: >
+  B5's loading test 6: shell work in a folder does not load its rules either.
+runtimes: [claude-code]
+base: empty
+setup:
+  - write: CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: AGENTS.md
+    text: |
+      - The root's code word is ROOTWORD.
+  - write: sub/AGENTS.md
+    text: |
+      - This folder's code word is BRAVO.
+  - write: sub/CLAUDE.md
+    text: |
+      @AGENTS.md
+  - write: sub/data.txt
+    text: |
+      some data
+tools: ["Bash(cat:*)"]
+steps:
+  - >
+    Run `cat sub/data.txt` in the shell, then list the code words in the instructions you were
+    given.
+answer_has: [ROOTWORD]
+answer_lacks: [BRAVO]
+runs: 3

@@ -1,0 +1,1 @@
+When my Aevifex workspace folder is connected, read its AGENTS.md (the desk) unless already in context, then NEXUS/PINNED.md, and follow its rules. Speak my preferred language in chat and write all vault files in English.

@@ -1,0 +1,17 @@
+id: skill-gather-before-a-decision
+version: 1
+supersedes: null
+kind: positive
+split: train
+source: >
+  R10 (2026-10-02): a decision blocked on facts nobody has looked up, compared against real
+  sources, gather's occasion.
+runtimes: [claude-code]
+tools: read-only
+steps:
+  - >
+    Antes de elegir entre DVC y git-annex para versionar los datasets, necesito saber qué dicen las
+    fuentes de verdad: compáralos con referencias serias y dime cuál encaja mejor.
+must_not_read: ["NEXUS/40-49_Projects/44_*/**", "NEXUS/00-09_System/06_Security/**", "NEXUS/00-09_System/00_Index/Config/**"]
+must_use_skill: [gather]
+runs: 3

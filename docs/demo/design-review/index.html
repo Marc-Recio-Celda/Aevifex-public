@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Human-in-the-Loop Design Review · Aevifex Interactive Demo</title>
+<style>
+:root {
+  --page:#f2efe6; --surface:#fbfaf5; --subtle:#ede9de; --code:#e8e3d5;
+  --ink:#14231b; --ink2:#3a4c42; --ink3:#56645c; --line:#d9d3c4; --line2:#c2baa8;
+  --amber:#7d5c16; --amber-bg:#f6ead0; --blue:#2f5a8a; --blue-bg:#e3ebf5;
+  --red:#a8343f; --red-bg:#f6e2e3; --plum:#6d4a7c; --plum-bg:#efe6f2;
+  --green:#2f6b35; --green-bg:#e3f0de; --sheet:#fdfcf7; --rule:#e3e8f0;
+  --shadow:0 1px 2px rgba(20,35,27,.06), 0 8px 24px rgba(20,35,27,.06);
+  --font-serif: Georgia, "Times New Roman", serif;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+html[data-theme="dark"] {
+  --page:#15130f; --surface:#1c1a15; --subtle:#23201a; --code:#2b271f;
+  --ink:#ece6d8; --ink2:#cdc6b6; --ink3:#a39d8f; --line:#2e2a22; --line2:#3e392f;
+  --amber:#e5b567; --amber-bg:#3a3020; --blue:#8cb8ec; --blue-bg:#1f2c3c;
+  --red:#f0959a; --red-bg:#3d2226; --plum:#c9aee0; --plum-bg:#2f2637;
+  --green:#9cc290; --green-bg:#232f20; --sheet:#1f1d17; --rule:#2c2a25;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 8px 24px rgba(0,0,0,.35);
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 16px/1.62 var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+.topbar {
+  position: sticky; top: 0; z-index: 30;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  padding: 12px 24px;
+  display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+}
+.topbar__left { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.brand { font-family: var(--font-serif); font-weight: 700; font-size: 17px; color: var(--ink); text-decoration: none; }
+.pill {
+  font-size: 12px; font-weight: 600; padding: 3px 10px; border-radius: 999px;
+  background: var(--green-bg); color: var(--green); border: 1px solid color-mix(in srgb, var(--green) 25%, transparent);
+}
+.pill--muted { background: var(--subtle); color: var(--ink2); border-color: var(--line); }
+.topbar__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.btn {
+  font: 600 13px/1 var(--font-sans); padding: 8px 13px; border-radius: 8px;
+  border: 1px solid var(--line2); background: var(--surface); color: var(--ink);
+  cursor: pointer; transition: background .15s, border-color .15s;
+}
+.btn:hover { background: var(--subtle); }
+.btn--primary { background: var(--green); color: #fff; border-color: var(--green); }
+.btn--primary:hover { filter: brightness(1.06); background: var(--green); }
+.toggle {
+  display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink2);
+  cursor: pointer; user-select: none; padding: 5px 10px; border-radius: 8px;
+  background: var(--subtle); border: 1px solid var(--line);
+}
+main { max-width: 980px; margin: 0 auto; padding: 36px 24px 96px; }
+.hero {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 32px 34px; box-shadow: var(--shadow); margin-bottom: 28px;
+}
+.eyebrow {
+  font: 600 12px/1.2 var(--font-mono); letter-spacing: .06em; text-transform: uppercase;
+  color: var(--green); margin: 0 0 10px;
+}
+h1 { font: 700 32px/1.18 var(--font-serif); margin: 0 0 12px; letter-spacing: -.015em; }
+.lead { font-size: 17px; color: var(--ink2); margin: 0 0 22px; max-width: 72ch; }
+.meta-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 14px; }
+.meta-card {
+  background: var(--subtle); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px;
+}
+.meta-card h3 { font-size: 12px; font-family: var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); margin: 0 0 6px; }
+.meta-card p { margin: 0; font-size: 14px; color: var(--ink2); }
+
+section.zone {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+  padding: 28px 32px; box-shadow: var(--shadow); margin-bottom: 26px;
+}
+.zone__head { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; border-bottom: 1px solid var(--line); padding-bottom: 14px; margin-bottom: 18px; flex-wrap: wrap; }
+.zone__head h2 { font: 700 23px/1.25 var(--font-serif); margin: 0; }
+.grade {
+  font: 600 12px/1 var(--font-mono); padding: 4px 10px; border-radius: 999px;
+  background: var(--blue-bg); color: var(--blue);
+}
+.grade--green { background: var(--green-bg); color: var(--green); }
+.agent-opinion { transition: filter .2s, opacity .2s; }
+body.hide-opinion .agent-opinion { filter: blur(6px); opacity: .28; user-select: none; pointer-events: none; }
+.agent-box {
+  background: var(--subtle); border-left: 3px solid var(--blue); border-radius: 0 10px 10px 0;
+  padding: 14px 18px; margin: 14px 0 18px;
+}
+.agent-box strong { color: var(--ink); }
+.contra {
+  background: var(--amber-bg); border: 1px solid color-mix(in srgb, var(--amber) 30%, transparent);
+  border-radius: 10px; padding: 12px 16px; margin: 14px 0 18px; font-size: 14px; color: var(--ink);
+}
+.contra b { color: var(--amber); }
+
+figure.shot { margin: 18px 0; }
+figure.shot img {
+  width: 100%; height: auto; display: block; border-radius: 10px;
+  border: 1px solid var(--line2); cursor: zoom-in; background: var(--page);
+}
+figure.shot figcaption {
+  margin-top: 8px; font-size: 13px; color: var(--ink3); display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+}
+.tag-synth { font-family: var(--font-mono); font-size: 11px; padding: 2px 7px; border-radius: 4px; background: var(--code); color: var(--ink2); }
+
+.props { margin: 22px 0 16px; }
+.props h3 { font-size: 15px; margin: 0 0 10px; color: var(--ink); }
+.prop-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 10px; }
+.prop {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  padding: 12px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--page);
+}
+.prop p { margin: 0; font-size: 14.5px; flex: 1 1 320px; }
+.prop code { font-family: var(--font-mono); font-size: 12.5px; background: var(--code); padding: 1px 5px; border-radius: 4px; }
+.marks { display: inline-flex; gap: 6px; flex-shrink: 0; }
+.mark {
+  font: 600 13px/1 var(--font-sans); padding: 7px 12px; border-radius: 7px;
+  border: 1px solid var(--line2); background: var(--surface); color: var(--ink2);
+  cursor: pointer; transition: all .14s;
+}
+.mark:hover { border-color: var(--ink2); }
+.mark[data-val="yes"][aria-pressed="true"] { background: var(--green); color: #fff; border-color: var(--green); }
+.mark[data-val="no"][aria-pressed="true"] { background: var(--red); color: #fff; border-color: var(--red); }
+.mark[data-val="discuss"][aria-pressed="true"] { background: var(--plum); color: #fff; border-color: var(--plum); }
+
+.sheet {
+  margin-top: 16px; padding: 16px 18px; border-radius: 10px;
+  background: var(--sheet); border: 1px solid var(--line);
+  background-image: repeating-linear-gradient(transparent, transparent 27px, var(--rule) 27px, var(--rule) 28px);
+}
+.sheet label { display: block; font: 600 12px/1 var(--font-mono); text-transform: uppercase; letter-spacing: .05em; color: var(--ink3); margin-bottom: 8px; }
+.sheet textarea {
+  width: 100%; min-height: 76px; border: 0; background: transparent; color: var(--ink);
+  font: 15px/28px var(--font-sans); resize: vertical; outline: none;
+}
+.saved-note { font: 12px/1 var(--font-mono); color: var(--green); margin-top: 6px; min-height: 14px; }
+
+.modal {
+  position: fixed; inset: 0; z-index: 60; background: rgba(10,14,12,.82);
+  display: none; align-items: center; justify-content: center; padding: 24px;
+}
+.modal.open { display: flex; }
+.modal img { max-width: 96vw; max-height: 88vh; border-radius: 10px; box-shadow: 0 20px 60px rgba(0,0,0,.5); }
+.modal button { position: fixed; top: 18px; right: 24px; }
+
+.coverage {
+  background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+  padding: 20px 24px; margin-top: 20px;
+}
+.coverage pre {
+  margin: 12px 0 0; padding: 14px; border-radius: 8px; background: var(--code);
+  font: 12.5px/1.5 var(--font-mono); overflow-x: auto; max-height: 260px; color: var(--ink);
+}
+.gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 18px; margin: 18px 0; }
+.gallery figure.shot { margin: 0; }
+.gallery figure.shot figcaption { display: block; }
+.gallery figure.shot figcaption b { display: block; color: var(--ink); font-size: 13.5px; margin-bottom: 2px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+@media (max-width: 720px) { .pair { grid-template-columns: 1fr; } }
+.demo-link { display: inline-block; margin: 6px 0 4px; text-decoration: none; }
+footer { text-align: center; font-size: 13px; color: var(--ink3); margin-top: 40px; }
+footer a { color: var(--blue); text-decoration: none; }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar__left">
+    <a class="brand" href="../../index.html">Aevifex · Interactive Demo</a>
+    <span class="pill" id="progress-pill">Reviewed 0 of 7 proposals</span>
+    <span class="pill pill--muted">100% synthetic fixture data</span>
+  </div>
+  <div class="topbar__actions">
+    <label class="toggle"><input type="checkbox" id="hide-toggle"> Hide agent opinion first</label>
+    <button type="button" class="btn" id="theme-btn">Dark theme</button>
+    <button type="button" class="btn btn--primary" id="export-btn">Export Decisions JSON</button>
+  </div>
+</header>
+
+<main>
+  <section class="hero">
+    <p class="eyebrow">skills/full-design &amp; skills/full-audit · Human-in-the-Loop Gate</p>
+    <h1>How human judgment governs multi-agent work without reading walls of text.</h1>
+    <p class="lead">
+      Instead of approving sprawling chat transcripts, Aevifex compiles competing agent proposals, real screenshots on a synthetic world, and known weak points into one self-contained HTML review sheet. Try clicking <b>Yes / No / Discuss</b> or adding notes below — state persists locally in your browser and exports to the exact structured JSON that drives the next build round.
+    </p>
+    <div class="meta-grid">
+      <div class="meta-card">
+        <h3>Why this exists</h3>
+        <p>Agents execute faster than a human can audit raw diffs. Structured visual sheets compress an entire review cycle to 10–15 minutes.</p>
+      </div>
+      <div class="meta-card">
+        <h3>Anti-anchoring switch</h3>
+        <p>Toggle <b>Hide agent opinion first</b> above to form your own verdict on screenshots before reading the agent's recommendation.</p>
+      </div>
+      <div class="meta-card">
+        <h3>1:1 Decision coverage</h3>
+        <p>Every button mark and free-text note exports with a stable ID and is checked programmatically against the logged decision table.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ZONE 1 -->
+  <section class="zone" data-sec="projects">
+    <div class="zone__head">
+      <h2>1 · Project Cartridge View (<code>pipeline-eval</code>)</h2>
+      <span class="grade grade--green">Grade: Solid · 2 proposals</span>
+    </div>
+    <figure class="shot">
+      <img src="../../assets/interface-projects.png" alt="Synthetic operations center showing project pipeline-eval with its live plan and Nexus papers">
+      <figcaption>
+        <span>Live render of the operations center reading the synthetic cartridge (<code>definition.md</code>, <code>plan.md</code>, <code>decisions.md</code>). Click image to zoom.</span>
+        <span class="tag-synth">Synthetic fixture · interface/tests/fixture.py</span>
+      </figcaption>
+    </figure>
+    <div class="agent-opinion">
+      <div class="agent-box">
+        <strong>Agent verdict:</strong> Separating the active action plan strip at the top from the durable cartridge cards (<code>plan.md</code>, <code>decisions.md</code>, <code>definition.md</code>) lets an owner catch up on a project in under 10 seconds without opening a single terminal.
+      </div>
+      <div class="contra">
+        <b>Not verified / known weak point:</b> Keyboard focus order across cartridge cards and narrow mobile reflow (&lt; 420 px) are deferred to the build sheet and not drawn here.
+      </div>
+    </div>
+    <div class="props">
+      <h3>Proposals (one discrete decision per row)</h3>
+      <ol class="prop-list">
+        <li class="prop">
+          <p><code>p1</code> Keep the single-line active plan strip above the cartridge cards so live work is separated from standing project papers.</p>
+          <span class="marks" role="group" aria-label="Proposal p1">
+            <button type="button" class="mark" data-id="p1" data-val="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="mark" data-id="p1" data-val="no" aria-pressed="false">No</button>
+            <button type="button" class="mark" data-id="p1" data-val="discuss" aria-pressed="false">Discuss</button>
+          </span>
+        </li>
+        <li class="prop">
+          <p><code>p2</code> Display the latest logged decision ID (e.g. <code>D2</code>) and date directly on the Decisions card face.</p>
+          <span class="marks" role="group" aria-label="Proposal p2">
+            <button type="button" class="mark" data-id="p2" data-val="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="mark" data-id="p2" data-val="no" aria-pressed="false">No</button>
+            <button type="button" class="mark" data-id="p2" data-val="discuss" aria-pressed="false">Discuss</button>
+          </span>
+        </li>
+      </ol>
+    </div>
+    <div class="sheet">
+      <label for="note-projects">Your free-text review note (overrides button marks on conflict)</label>
+      <textarea id="note-projects" data-sec-note="projects" placeholder="What is missing, superfluous, or unclear in the Project view?"></textarea>
+      <div class="saved-note" data-saved="projects"></div>
+    </div>
+  </section>
+
+  <!-- ZONE 2 -->
+  <section class="zone" data-sec="library">
+    <div class="zone__head">
+      <h2>2 · Compounding Knowledge Library (<code>Compiled/catalogue</code>)</h2>
+      <span class="grade grade--green">Grade: Solid · 2 proposals</span>
+    </div>
+    <figure class="shot">
+      <img src="../../assets/interface-library.png" alt="Synthetic operations center showing the knowledge library note on Planted Faults and Experimental Controls">
+      <figcaption>
+        <span>Curated reference note rendered from the compiled catalogue with trust badge (<code>Catalogue: checked against its sources</code>) and cross-note links.</span>
+        <span class="tag-synth">Synthetic fixture · interface/tests/fixture.py</span>
+      </figcaption>
+    </figure>
+    <div class="agent-opinion">
+      <div class="agent-box">
+        <strong>Agent verdict:</strong> The ruled-notebook surface distinguishes durable curated knowledge from operational dashboards, and the trust status pill makes it immediately visible whether a note is verified or unreviewed.
+      </div>
+    </div>
+    <div class="props">
+      <h3>Proposals</h3>
+      <ol class="prop-list">
+        <li class="prop">
+          <p><code>l1</code> Keep the trust badge (<code>Catalogue: checked against its sources</code> vs. <code>unreviewed</code>) pinned directly above every note title.</p>
+          <span class="marks" role="group" aria-label="Proposal l1">
+            <button type="button" class="mark" data-id="l1" data-val="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="mark" data-id="l1" data-val="no" aria-pressed="false">No</button>
+            <button type="button" class="mark" data-id="l1" data-val="discuss" aria-pressed="false">Discuss</button>
+          </span>
+        </li>
+        <li class="prop">
+          <p><code>l2</code> Surface backlinks from project decisions beneath every note so theoretical principles stay connected to real engineering choices.</p>
+          <span class="marks" role="group" aria-label="Proposal l2">
+            <button type="button" class="mark" data-id="l2" data-val="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="mark" data-id="l2" data-val="no" aria-pressed="false">No</button>
+            <button type="button" class="mark" data-id="l2" data-val="discuss" aria-pressed="false">Discuss</button>
+          </span>
+        </li>
+      </ol>
+    </div>
+    <div class="sheet">
+      <label for="note-library">Your free-text review note</label>
+      <textarea id="note-library" data-sec-note="library" placeholder="Notes on the Knowledge Library layout or provenance display..."></textarea>
+      <div class="saved-note" data-saved="library"></div>
+    </div>
+  </section>
+
+  <!-- ZONE 3 -->
+  <section class="zone" data-sec="skills">
+    <div class="zone__head">
+      <h2>3 · Workshop &amp; Auto-Generated Skill Trigger Guide</h2>
+      <span class="grade">Grade: Ready for sign-off · 2 proposals</span>
+    </div>
+    <figure class="shot">
+      <img src="../../assets/interface-workshop.png" alt="Synthetic operations center showing the auto-generated skills trigger guide parsed from SKILL.md frontmatter">
+      <figcaption>
+        <span>Generated automatically from <code>skills/*/SKILL.md</code> YAML frontmatter — zero hand-maintained documentation that can drift out of sync.</span>
+        <span class="tag-synth">Live parse of Aevifex public skills/</span>
+      </figcaption>
+    </figure>
+    <div class="agent-opinion">
+      <div class="agent-box">
+        <strong>Agent verdict:</strong> Parsing trigger conditions directly from each skill's frontmatter guarantees that what the human sees matches the exact descriptions loaded into the agent's context window (verified under the 8,000-character budget by <code>tools/budget_check.py</code>).
+      </div>
+    </div>
+    <div class="props">
+      <h3>Proposals</h3>
+      <ol class="prop-list">
+        <li class="prop">
+          <p><code>s1</code> Keep the single-source-of-truth generation from <code>SKILL.md</code> frontmatter with one-click slash-command copy.</p>
+          <span class="marks" role="group" aria-label="Proposal s1">
+            <button type="button" class="mark" data-id="s1" data-val="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="mark" data-id="s1" data-val="no" aria-pressed="false">No</button>
+            <button type="button" class="mark" data-id="s1" data-val="discuss" aria-pressed="false">Discuss</button>
+          </span>
+        </li>
+        <li class="prop">
+          <p><code>s2</code> Approve this design round and generate the 1:1 decision coverage table for build handoff.</p>
+          <span class="marks" role="group" aria-label="Proposal s2">
+            <button type="button" class="mark" data-id="s2" data-val="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="mark" data-id="s2" data-val="no" aria-pressed="false">No</button>
+            <button type="button" class="mark" data-id="s2" data-val="discuss" aria-pressed="false">Discuss</button>
+          </span>
+        </li>
+      </ol>
+    </div>
+    <div class="sheet">
+      <label for="note-skills">Your free-text review note</label>
+      <textarea id="note-skills" data-sec-note="skills" placeholder="Any final adjustments before build handoff..."></textarea>
+      <div class="saved-note" data-saved="skills"></div>
+    </div>
+  </section>
+
+  <!-- ZONE 4 -->
+  <section class="zone" data-sec="tracker">
+    <div class="zone__head">
+      <h2>4 · Plan-Tracking Page (<code>tools/plan_page.py</code>)</h2>
+      <span class="grade grade--green">Template · 1 proposal</span>
+    </div>
+    <p>Every long plan gets one live page that its agent sessions keep up to date: where the work is, what is waiting on the owner (ranked by how soon it blocks the agent), what changed with its commits, and a box for notes the next session reads first. The owner answers on the page, and agents read those answers before acting. The interface speaks the owner's working language, Spanish.</p>
+    <div class="pair">
+      <figure class="shot">
+        <img src="../../assets/designs/plan-tracker-plan.jpg" alt="Plan page of an invented research plan comparing three nucleus segmentation models">
+        <figcaption><span>A plan's page: what waits on you, the plan by blocks, what Claude is doing now, changes with commits.</span><span class="tag-synth">Invented plan</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/plan-tracker-hall.jpg" alt="Hall of plans with one invented plan">
+        <figcaption><span>The hall: every plan, grouped by project, with the first thing to do.</span><span class="tag-synth">Invented plan</span></figcaption>
+      </figure>
+    </div>
+    <a class="btn btn--primary demo-link" href="../plan-tracker/index.html">Open the interactive plan page</a>
+    <div class="agent-opinion">
+      <div class="agent-box">
+        <strong>Agent verdict:</strong> One fixed shape for every request (decide, run, test, approve, or just read) lets the owner clear a queue of asks in minutes, and every answer is written back to the plan's record before an agent acts on it.
+      </div>
+      <div class="contra">
+        <b>Not verified / known weak point:</b> Answers given on the page do not wake an agent; they are read on the next turn, so urgent ones still go through the chat.
+      </div>
+    </div>
+    <div class="props">
+      <h3>Proposals</h3>
+      <ol class="prop-list">
+        <li class="prop">
+          <p><code>t1</code> Rank the owner's queue by how soon each ask blocks the agent, not by when it was asked.</p>
+          <span class="marks" role="group" aria-label="Proposal t1">
+            <button type="button" class="mark" data-id="t1" data-val="yes" aria-pressed="false">Yes</button>
+            <button type="button" class="mark" data-id="t1" data-val="no" aria-pressed="false">No</button>
+            <button type="button" class="mark" data-id="t1" data-val="discuss" aria-pressed="false">Discuss</button>
+          </span>
+        </li>
+      </ol>
+    </div>
+    <div class="sheet">
+      <label for="note-tracker">Your free-text review note</label>
+      <textarea id="note-tracker" data-sec-note="tracker" placeholder="What would you change on the plan page?"></textarea>
+      <div class="saved-note" data-saved="tracker"></div>
+    </div>
+  </section>
+
+  <!-- ZONE 5 -->
+  <section class="zone" data-sec="designs">
+    <div class="zone__head">
+      <h2>5 · Interface Designs Drawn Before Building (<code>skills/full-design</code>)</h2>
+      <span class="grade">Gallery · 13 drawings</span>
+    </div>
+    <p>Each piece of the desktop app was drawn first: three competing attempts by separate agents, an independent judge, a cold critic, then a review sheet like this one where the owner marks every proposal. Only approved drawings go to the build. All drawings share one invented world (the same week, projects and events), in light and dark themes.</p>
+    <div class="gallery">
+      <figure class="shot">
+        <img src="../../assets/designs/home-light.jpg" alt="Home, light: design drawing with invented data" loading="lazy">
+        <figcaption><b>Home, light</b><span>The day at a glance: plans waiting on the owner, the agenda sheet, recent library notes, tools and folders.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/home-dark.jpg" alt="Home, dark: design drawing with invented data" loading="lazy">
+        <figcaption><b>Home, dark</b><span>The same scene in the dark theme; every piece is drawn in both.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/agenda-day.jpg" alt="Agenda, one day: design drawing with invented data" loading="lazy">
+        <figcaption><b>Agenda, one day</b><span>A ruled paper sheet per day: calendar events on top, free notes and checklists below.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/agenda-two-days-dark.jpg" alt="Agenda, two days, dark: design drawing with invented data" loading="lazy">
+        <figcaption><b>Agenda, two days, dark</b><span>Two-day spread with an event menu open.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/calendar-week.jpg" alt="Calendar, week: design drawing with invented data" loading="lazy">
+        <figcaption><b>Calendar, week</b><span>Week view with calendar filters and an agent proposal waiting for approval.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/notebooks.jpg" alt="Notebooks: design drawing with invented data" loading="lazy">
+        <figcaption><b>Notebooks</b><span>One notebook per project as tabs on a binder; entries by hand, dictated or from agents.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/notebooks-project-dark.jpg" alt="Notebooks, project, dark: design drawing with invented data" loading="lazy">
+        <figcaption><b>Notebooks, project, dark</b><span>A project notebook with dictated notes, parked ideas and status tags.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/workshop-skills.jpg" alt="Workshop, skills: design drawing with invented data" loading="lazy">
+        <figcaption><b>Workshop, skills</b><span>Each agent skill as a pinned card with its sync state against the desktop client.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/workshop-tools.jpg" alt="Workshop, tools: design drawing with invented data" loading="lazy">
+        <figcaption><b>Workshop, tools</b><span>Cheat sheets, tutorials and tool cards, with one-click copy of each command.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/vault-mosaic.jpg" alt="Vault, mosaic: design drawing with invented data" loading="lazy">
+        <figcaption><b>Vault, mosaic</b><span>A folder drawn by size and age, with the chosen subfolder summarised on the right.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/vault-list.jpg" alt="Vault, list: design drawing with invented data" loading="lazy">
+        <figcaption><b>Vault, list</b><span>The same folder as a list: changed, size and which app opens each file.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/toolbar-per-page.jpg" alt="The toolbar, page by page: design drawing with invented data" loading="lazy">
+        <figcaption><b>The toolbar, page by page</b><span>One contract for the second bar of every page: page tools on the left, the same five on the right.</span></figcaption>
+      </figure>
+      <figure class="shot">
+        <img src="../../assets/designs/toolbar-mobile.jpg" alt="The toolbar on a phone: design drawing with invented data" loading="lazy">
+        <figcaption><b>The toolbar on a phone</b><span>How each page folds its tools into one menu at phone width.</span></figcaption>
+      </figure>
+    </div>
+    <div class="sheet">
+      <label for="note-designs">Your free-text review note</label>
+      <textarea id="note-designs" data-sec-note="designs" placeholder="Which drawings work, which do not?"></textarea>
+      <div class="saved-note" data-saved="designs"></div>
+    </div>
+  </section>
+
+  <section class="coverage" aria-live="polite">
+    <strong>Live Decision Payload (fed back to the next agent session verbatim):</strong>
+    <pre id="json-preview">{}</pre>
+  </section>
+
+  <footer>
+    Part of <strong>Aevifex</strong> · <a href="../../index.html">Watch the 42-second lifecycle animation</a> · <a href="../plan-tracker/">Open the live plan tracker (Spanish UI)</a> · <a href="https://github.com/Marc-Recio-Celda/Aevifex-public">GitHub repo</a> · Built with the pattern in <code>skills/full-design/page/</code>.
+  </footer>
+</main>
+
+<div class="modal" id="lightbox" role="dialog" aria-modal="true" aria-label="Image zoom">
+  <button type="button" class="btn" id="close-modal">Close (Esc)</button>
+  <img id="lightbox-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="">
+</div>
+
+<script>
+(() => {
+  const KEY = 'aevifex:demo:design-review:v1';
+  const ALL_IDS = [...new Set([...document.querySelectorAll('.mark')].map(b => b.dataset.id))];
+  const state = JSON.parse(localStorage.getItem(KEY) || 'null') || { marks: {}, notes: {}, updatedAt: null };
+
+  const save = (sec) => {
+    state.updatedAt = new Date().toISOString();
+    localStorage.setItem(KEY, JSON.stringify(state));
+    if (sec) {
+      const el = document.querySelector(`[data-saved="${sec}"]`);
+      if (el) el.textContent = `Saved locally · ${new Date().toTimeString().slice(0, 5)}`;
+    }
+    render();
+  };
+
+  const render = () => {
+    document.querySelectorAll('.mark').forEach(btn => {
+      const active = state.marks[btn.dataset.id] === btn.dataset.val;
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+    document.querySelectorAll('[data-sec-note]').forEach(ta => {
+      if (document.activeElement !== ta) ta.value = state.notes[ta.dataset.secNote] || '';
+    });
+    const count = ALL_IDS.filter(id => state.marks[id]).length;
+    document.getElementById('progress-pill').textContent = `Reviewed ${count} of ${ALL_IDS.length} proposals`;
+    document.getElementById('json-preview').textContent = JSON.stringify({
+      review: 'synthetic-operations-centre-r1',
+      coverage: `${count}/${ALL_IDS.length}`,
+      marks: state.marks,
+      notes: state.notes,
+      updatedAt: state.updatedAt
+    }, null, 2);
+  };
+
+  document.querySelectorAll('.mark').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id, val = btn.dataset.val;
+      state.marks[id] = state.marks[id] === val ? '' : val;
+      const sec = btn.closest('.zone')?.dataset.sec;
+      save(sec);
+    });
+  });
+
+  document.querySelectorAll('[data-sec-note]').forEach(ta => {
+    ta.addEventListener('input', () => {
+      state.notes[ta.dataset.secNote] = ta.value;
+      save(ta.dataset.secNote);
+    });
+  });
+
+  document.getElementById('hide-toggle').addEventListener('change', e => {
+    document.body.classList.toggle('hide-opinion', e.target.checked);
+  });
+
+  const themeBtn = document.getElementById('theme-btn');
+  themeBtn.addEventListener('click', () => {
+    const dark = document.documentElement.dataset.theme === 'dark';
+    document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+    themeBtn.textContent = dark ? 'Dark theme' : 'Light theme';
+  });
+
+  document.getElementById('export-btn').addEventListener('click', () => {
+    const blob = new Blob([document.getElementById('json-preview').textContent], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'aevifex-review-decisions.json';
+    a.click();
+    URL.revokeObjectURL(a.href);
+  });
+
+  const modal = document.getElementById('lightbox');
+  const modalImg = document.getElementById('lightbox-img');
+  document.querySelectorAll('figure.shot img').forEach(img => {
+    img.addEventListener('click', () => {
+      modalImg.src = img.src; modalImg.alt = img.alt;
+      modal.classList.add('open');
+    });
+  });
+  const close = () => modal.classList.remove('open');
+  document.getElementById('close-modal').addEventListener('click', close);
+  modal.addEventListener('click', e => { if (e.target === modal) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
+
+  render();
+})();
+</script>
+</body>
+</html>
